@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lapapeterie_parc:block/ballon_bleu"
+  }
+}

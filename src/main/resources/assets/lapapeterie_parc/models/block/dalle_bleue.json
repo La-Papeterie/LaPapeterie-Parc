@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "lapapeterie_parc:block/dalle_bleue"
+  }
+}

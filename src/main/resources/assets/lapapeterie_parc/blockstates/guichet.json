@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "lapapeterie_parc:block/guichet"
+    },
+    "facing=east": {
+      "model": "lapapeterie_parc:block/guichet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "lapapeterie_parc:block/guichet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "lapapeterie_parc:block/guichet",
+      "y": 270
+    }
+  }
+}

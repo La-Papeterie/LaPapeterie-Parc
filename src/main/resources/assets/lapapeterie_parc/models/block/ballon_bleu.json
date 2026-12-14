@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "lapapeterie_parc:block/ballon_bleu"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "lapapeterie_parc:block/moteur_chaine"
+    },
+    "facing=east": {
+      "model": "lapapeterie_parc:block/moteur_chaine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "lapapeterie_parc:block/moteur_chaine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "lapapeterie_parc:block/moteur_chaine",
+      "y": 270
+    }
+  }
+}

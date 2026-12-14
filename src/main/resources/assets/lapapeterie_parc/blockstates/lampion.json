@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "lapapeterie_parc:block/lampion"
+    },
+    "hanging=true": {
+      "model": "lapapeterie_parc:block/lampion_suspendu"
+    }
+  }
+}

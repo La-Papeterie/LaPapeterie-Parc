@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "lapapeterie_parc:guichet",
+    "lapapeterie_parc:stand_popcorn",
+    "lapapeterie_parc:stand_barbe_a_papa",
+    "lapapeterie_parc:panneau_parc"
+  ]
+}

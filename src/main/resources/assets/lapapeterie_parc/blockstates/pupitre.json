@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "lapapeterie_parc:block/pupitre"
+    },
+    "facing=east": {
+      "model": "lapapeterie_parc:block/pupitre",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "lapapeterie_parc:block/pupitre",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "lapapeterie_parc:block/pupitre",
+      "y": 270
+    }
+  }
+}

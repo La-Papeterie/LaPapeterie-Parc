@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "lapapeterie_parc:support_coaster",
+    "lapapeterie_parc:poteau_coaster",
+    "lapapeterie_parc:moteur_chaine",
+    "lapapeterie_parc:pupitre",
+    "lapapeterie_parc:barriere_file",
+    "lapapeterie_parc:lampion",
+    "lapapeterie_parc:dalle_rouge",
+    "lapapeterie_parc:dalle_jaune",
+    "lapapeterie_parc:dalle_bleue",
+    "lapapeterie_parc:dalle_verte"
+  ]
+}
