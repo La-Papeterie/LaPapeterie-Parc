@@ -48,10 +48,12 @@ public class ControlPanelBlock extends DecoBlock {
                     case 0 -> done = trains.stream().filter(CoasterTrain::dispatch).count() > 0;
                     case 1 -> trains.forEach(t -> t.setManual(manual));
                     case 2 -> trains.forEach(t -> t.setStopped(stop));
+                    case 3 -> done = trains.stream().filter(CoasterTrain::recall).count() > 0;
                     default -> { return; }
                 }
                 level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.6F, done ? 0.8F : 0.5F);
                 if (action == 0) player.displayClientMessage(Component.translatable("block.lapapeterie_parc.pupitre." + (done ? "depart" : "aucun")), true);
+                if (action == 3) player.displayClientMessage(Component.translatable("block.lapapeterie_parc.pupitre." + (done ? "rappel" : "sans_train")), true);
             });
         });
     }

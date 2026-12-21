@@ -22,7 +22,9 @@ import java.util.List;
  * Accroupi + clic droit sur un support = couper ses rails.
  */
 public class RailItem extends Item {
-    static final int MAX_LENGTH = 32;
+    public static final int MAX_LENGTH = 44;
+    /** Angle maximal entre le rail fixe et la corde vers le support suivant (l'arc tourne alors de deux fois plus). */
+    static final double MAX_TURN = 92;
 
     final TrackType type;
 
@@ -72,8 +74,9 @@ public class RailItem extends Item {
         // un support qui porte déjà un rail ne bouge jamais : seul un support neuf prend le virage
         boolean freshFrom = !from.linked(), freshTo = !to.linked();
         AnchorBlockEntity fixed = freshFrom == freshTo ? null : freshFrom ? to : from;
-        if (fixed != null && turn(fixed, a, b) > 80) {
-            player.displayClientMessage(msg("virage"), true);
+        double bend = fixed == null ? 0 : turn(fixed, a, b);
+        if (bend > MAX_TURN) {
+            player.displayClientMessage(Component.translatable("outil.lapapeterie_parc.virage", (int) Math.round(bend), (int) MAX_TURN), true);
             return;
         }
         boolean branch = from.next != null || to.prev != null;

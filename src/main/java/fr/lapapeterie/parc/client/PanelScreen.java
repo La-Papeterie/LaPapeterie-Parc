@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Fenêtre du pupitre : départ, mode automatique ou manuel, arrêt d'urgence. */
 public class PanelScreen extends Screen {
-    static final String[] BUTTONS = { "depart", "mode", "urgence" };
+    static final String[] BUTTONS = { "depart", "mode", "urgence", "rappel" };
     final BlockPos pos;
 
     public PanelScreen(BlockPos pos) {
@@ -31,7 +31,7 @@ public class PanelScreen extends Screen {
                 buf.writeBlockPos(pos);
                 buf.writeByte(action);
                 ClientPlayNetworking.send(ControlPanelBlock.PACKET, buf);
-            }).bounds(width / 2 - 100, height / 2 - 30 + i * 24, 200, 20).build());
+            }).bounds(width / 2 - 100, height / 2 - 36 + i * 24, 200, 20).build());
         }
     }
 

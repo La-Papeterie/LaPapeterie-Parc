@@ -1,6 +1,8 @@
 package fr.lapapeterie.parc.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.util.Mth;
 import fr.lapapeterie.parc.Parc;
 import fr.lapapeterie.parc.coaster.CoasterTrain;
 import fr.lapapeterie.parc.coaster.TrackSegment;
@@ -22,6 +24,9 @@ import org.joml.Quaternionf;
 
 /** Dessine chaque wagon (modèle de l'objet wagon_tete ou wagon, y = 8 px au niveau des rails) orienté selon le rail. */
 public class TrainRenderer extends EntityRenderer<CoasterTrain> {
+    final ItemStack bar = new ItemStack(Parc.WAGON_BARRE);
+    /** Charnières des barres, au-dessus des dossiers : (x, z) en pixels du modèle, à 28,5 px de hauteur. */
+    static final double[][] HINGES = { { 4, 8 }, { 12, 8 }, { 4, -3.2 }, { 12, -3.2 } };
     final ItemStack head = new ItemStack(Parc.WAGON_TETE), car = new ItemStack(Parc.WAGON);
 
     public TrainRenderer(EntityRendererProvider.Context ctx) { super(ctx); }
@@ -44,9 +49,30 @@ public class TrainRenderer extends EntityRenderer<CoasterTrain> {
             Vec3 d = pos.subtract(base);
             pose.translate(d.x, d.y, d.z);
             pose.mulPose(new Quaternionf().setFromNormalized(basis));
+            double drop = train.drop(i);
+            if (drop > 0) { // flotte : enfoncé dans l'eau, il tangue doucement
+                float tt = (train.level().getGameTime() + pt) * 0.11F + i * 1.7F;
+                pose.translate(0, -drop + Math.sin(tt) * 0.025, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(tt * 0.8) * 1.6F));
+                pose.mulPose(Axis.XP.rotationDegrees((float) Math.sin(tt * 0.65 + 1) * 1.2F));
+            }
             int l = LevelRenderer.getLightColor(train.level(), BlockPos.containing(pos.add(0, 0.5, 0)));
-            Minecraft.getInstance().getItemRenderer().renderStatic(wagon, ItemDisplayContext.NONE, l, OverlayTexture.NO_OVERLAY,
+            // barres de sécurité : elles descendent avant le départ et se relèvent à l'arrivée en station
+            float closed = Mth.lerp(pt, train.barsPrev, train.barsNow) / 100F;
+            closed = closed * closed * (3 - 2 * closed);
+            var design = train.design(i);
+            if (design != null) WagonRender.draw(design, i < compo.length() && compo.charAt(i) == CoasterTrain.HEAD, closed, pose, buf, l, train.level(), train.getId() * 7 + i,
+                    pos.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < 48 * 48);
+            else Minecraft.getInstance().getItemRenderer().renderStatic(wagon, ItemDisplayContext.NONE, l, OverlayTexture.NO_OVERLAY,
                     pose, buf, train.level(), train.getId() * 7 + i);
+            if (design == null) for (double[] h : HINGES) {
+                pose.pushPose();
+                pose.translate((h[0] - 8) / 16, (28.5 - 8) / 16, (h[1] - 8) / 16);
+                pose.mulPose(Axis.XP.rotationDegrees(-100 * (1 - closed)));
+                Minecraft.getInstance().getItemRenderer().renderStatic(bar, ItemDisplayContext.NONE, l, OverlayTexture.NO_OVERLAY,
+                        pose, buf, train.level(), train.getId() * 7 + i);
+                pose.popPose();
+            }
             pose.popPose();
         }
         super.render(train, yaw, pt, pose, buf, light);

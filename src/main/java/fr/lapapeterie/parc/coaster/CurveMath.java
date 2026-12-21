@@ -27,7 +27,7 @@ public final class CurveMath {
 
     /** Longueur des poignées de Bézier (en fraction de la corde) pour suivre un arc qui tourne de turn degrés. */
     public static double handle(double turn) {
-        double a = Math.toRadians(Math.min(170, Math.abs(turn)));
+        double a = Math.toRadians(Math.min(180, Math.abs(turn)));
         return a < 1e-3 ? 1.0 / 3 : 2.0 / 3 * Math.tan(a / 4) / Math.sin(a / 2);
     }
 }

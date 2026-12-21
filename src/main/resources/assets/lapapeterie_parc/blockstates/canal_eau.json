@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,water=false": {
+      "model": "lapapeterie_parc:block/canal_eau"
+    },
+    "facing=north,water=true": {
+      "model": "lapapeterie_parc:block/canal_eau_plein"
+    },
+    "facing=east,water=false": {
+      "model": "lapapeterie_parc:block/canal_eau",
+      "y": 90
+    },
+    "facing=east,water=true": {
+      "model": "lapapeterie_parc:block/canal_eau_plein",
+      "y": 90
+    },
+    "facing=south,water=false": {
+      "model": "lapapeterie_parc:block/canal_eau",
+      "y": 180
+    },
+    "facing=south,water=true": {
+      "model": "lapapeterie_parc:block/canal_eau_plein",
+      "y": 180
+    },
+    "facing=west,water=false": {
+      "model": "lapapeterie_parc:block/canal_eau",
+      "y": 270
+    },
+    "facing=west,water=true": {
+      "model": "lapapeterie_parc:block/canal_eau_plein",
+      "y": 270
+    }
+  }
+}

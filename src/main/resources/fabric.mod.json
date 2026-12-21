@@ -9,6 +9,7 @@
   ],
   "license": "All Rights Reserved",
   "environment": "*",
+  "mixins": ["lapapeterie_parc.mixins.json"],
   "entrypoints": {
     "main": [
       "fr.lapapeterie.parc.Parc"

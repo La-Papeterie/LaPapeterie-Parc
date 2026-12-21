@@ -2,6 +2,7 @@ package fr.lapapeterie.parc.coaster;
 
 import fr.lapapeterie.parc.Parc;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.Packet;
@@ -10,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -31,10 +33,19 @@ public class CoasterTrain extends Entity {
     public static final int MAX_CARS = 8;
     /** Code d'un wagon dans la composition : tête (avec le nez) ou wagon normal. */
     public static final char HEAD = 'T', CAR = 'W';
+    static final double BOOST_ACCEL = 0.06;
+    /** Monorail d'eau : vitesse de remorquage ; enfoncement du wagon dans l'eau. */
+    public static final double TOW_SPEED = 0.18, WATER_DROP = 0.28;
+    /** Wagon i sur un rail d'eau (calculé avec les repères). */
+    public boolean[] wet;
+    TrackSegment lastLocated;
+    public double drop(int i) { return wet != null && i < wet.length && wet[i] ? WATER_DROP : 0; }
     static final double GRAVITY = 0.03, FRICTION = 0.999, MAX_SPEED = 3.0;
     static final double SLOW_SPEED = 0.2, LAUNCH_SPEED = 0.25;
     static final double BRAKE = 0.015, STATION_BRAKE = 0.015;
-    private static final int MANUAL = 1, ESTOP = 2, CHAIN = 4;
+    private static final int MANUAL = 1, ESTOP = 2, CHAIN = 4, BRAKING = 8;
+    /** Barres de sécurité : 0 = ouvertes, 100 = fermées ; BAR_STEP par tick (≈ 1,2 s). */
+    static final int BAR_STEP = 4;
     /** Places dans un wagon : (côté, avance) en blocs depuis le centre du wagon. */
     static final double[][] SEATS = { { -0.25, 0.25 }, { 0.25, 0.25 }, { -0.25, -0.45 }, { 0.25, -0.45 } };
 
@@ -47,9 +58,17 @@ public class CoasterTrain extends Entity {
     static final EntityDataAccessor<String> CARS = SynchedEntityData.defineId(CoasterTrain.class, EntityDataSerializers.STRING);
     /** Place de chaque passager : clé = id d'entité, valeur = numéro de place (wagon * 4 + place). */
     static final EntityDataAccessor<CompoundTag> SEATING = SynchedEntityData.defineId(CoasterTrain.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Plan des wagons personnalisés : clé = numéro du wagon (absent = wagon d'origine). */
+    static final EntityDataAccessor<CompoundTag> DESIGNS = SynchedEntityData.defineId(CoasterTrain.class, EntityDataSerializers.COMPOUND_TAG);
+    static final EntityDataAccessor<Integer> BARS = SynchedEntityData.defineId(CoasterTrain.class, EntityDataSerializers.INT);
     static final EntityDataAccessor<Byte> FLAGS = SynchedEntityData.defineId(CoasterTrain.class, EntityDataSerializers.BYTE);
     /** Départ donné (serveur) : le train quitte la gare. */
     boolean dispatched;
+    /** Départ demandé : les barres se ferment, puis le train part. */
+    boolean departing;
+    int barDir;
+    /** Barres au tick précédent et courant (pour l'animation du rendu). */
+    public float barsPrev, barsNow;
     /** Ticks passés à l'arrêt en gare. */
     int waited;
     /** Position suivie par le client : il avance seul à chaque tick et se recale en douceur sur le serveur. */
@@ -62,9 +81,15 @@ public class CoasterTrain extends Entity {
 
     public CoasterTrain(EntityType<?> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
 
+    public CoasterTrain(Level level, BlockPos seg, double dist, String cars, CompoundTag design) {
+        this(level, seg, dist, cars);
+        if (design != null) { CompoundTag t = new CompoundTag(); t.put("0", design); entityData.set(DESIGNS, t); }
+    }
+
     public CoasterTrain(Level level, BlockPos seg, double dist, String cars) {
         this(Parc.TRAIN_TYPE, level);
         entityData.set(SEG, seg);
+        home = seg;
         if (level.getBlockEntity(seg) instanceof AnchorBlockEntity a && a.activeNext() != null) entityData.set(SEG_END, a.activeNext());
         entityData.set(DIST, (float) dist);
         entityData.set(CARS, cars);
@@ -80,12 +105,17 @@ public class CoasterTrain extends Entity {
     public boolean inDepot() {
         if (Math.abs(entityData.get(SPEED)) > 0.01) return false;
         AnchorBlockEntity a = anchorUnder(entityData.get(DIST));
-        return a != null && a.type == TrackType.DEPOT;
+        return a != null && a.type.isDepot();
     }
 
     /** Accroche un wagon à l'arrière : le train avance d'une longueur de wagon pour lui faire de la place. */
-    public boolean addCar(char code) {
+    public CompoundTag design(int car) { CompoundTag t = entityData.get(DESIGNS); return t.contains("" + car, 10) ? t.getCompound("" + car) : null; }
+
+    public boolean addCar(char code) { return addCar(code, null); }
+
+    public boolean addCar(char code, CompoundTag design) {
         if (cars() >= MAX_CARS) return false;
+        if (design != null) { CompoundTag t = entityData.get(DESIGNS).copy(); t.put("" + cars(), design); entityData.set(DESIGNS, t); }
         entityData.set(CARS, composition() + code);
         entityData.set(DIST, entityData.get(DIST) + (float) SPACING);
         return true;
@@ -97,18 +127,23 @@ public class CoasterTrain extends Entity {
         entityData.define(DIST, 0F);
         entityData.define(SPEED, 0F);
         entityData.define(FLAGS, (byte) 0);
+        entityData.define(BARS, 0);
         entityData.define(CARS, String.valueOf(HEAD));
         entityData.define(SEATING, new CompoundTag());
+        entityData.define(DESIGNS, new CompoundTag());
     }
 
     @Override public void tick() {
         super.tick();
+        barsPrev = barsNow;
+        barsNow = entityData.get(BARS);
         if (level().isClientSide) follow();
         else physics();
         prevFrames = frames;
         updateFrames();
         if (prevFrames == null || prevFrames.length != frames.length) prevFrames = frames;
         if (frames.length > 0 && frames[0] != null) setPos(frames[0].pos());
+        if (level().isClientSide) splash();
     }
 
     /** Repère à la distance d depuis le début du tronçon seg (d peut déborder sur les tronçons voisins). */
@@ -125,18 +160,33 @@ public class CoasterTrain extends Entity {
                 d -= s.length; s = n;
             } else break;
         }
+        lastLocated = s;
         return s == null ? null : s.at(d);
     }
 
     void updateFrames() {
         int n = cars();
         TrackSegment.Frame[] f = new TrackSegment.Frame[n];
+        boolean[] wt = new boolean[n];
         double d = dist();
         for (int i = 0; i < n; i++) {
             f[i] = locate(d - i * SPACING);
+            wt[i] = lastLocated != null && lastLocated.a.type.water();
             if (f[i] == null) f[i] = i > 0 && f[i - 1] != null ? f[i - 1] : new TrackSegment.Frame(position(), new Vec3(0, 0, 1), new Vec3(0, 1, 0));
         }
         frames = f;
+        wet = wt;
+    }
+
+    /** Éclaboussures autour des wagons qui flottent. */
+    void splash() {
+        if (wet == null || Math.abs(entityData.get(SPEED)) < 0.08 || random.nextInt(3) != 0) return;
+        for (int i = 0; i < frames.length; i++) {
+            if (!wet[i] || frames[i] == null) continue;
+            TrackSegment.Frame f = frames[i];
+            Vec3 p = f.pos().subtract(f.up().scale(0.12)).add(f.right().scale((random.nextDouble() - 0.5) * 1.3)).add(f.tangent().scale(random.nextDouble() * 1.4 - 0.7));
+            level().addParticle(ParticleTypes.SPLASH, p.x, p.y, p.z, 0, 0.06, 0);
+        }
     }
 
     /** Support de départ du tronçon où se trouve le wagon i (pour la montée, le frein, la gare). */
@@ -162,6 +212,7 @@ public class CoasterTrain extends Entity {
     public boolean manual() { return flag(MANUAL); }
     public boolean stopped() { return flag(ESTOP); }
     public boolean onChain() { return flag(CHAIN); }
+    public boolean braking() { return flag(BRAKING); }
     private boolean flag(int bit) { return (entityData.get(FLAGS) & bit) != 0; }
     private void flag(int bit, boolean on) {
         int f = entityData.get(FLAGS);
@@ -243,19 +294,24 @@ public class CoasterTrain extends Entity {
         double last = entityData.get(SPEED), d = entityData.get(DIST);
         if (s == null) { entityData.set(SPEED, 0F); return; } // rail coupé : le train s'arrête
 
-        double slope = 0, chain = 0;
-        boolean brake = false, brakeHold = false;
+        double slope = 0, chain = 0, boost = 0, tow = 0;
+        boolean brake = false, brakeHold = false, dry = false;
         for (int i = 0; i < cars(); i++) {
             if (frames != null && i < frames.length && frames[i] != null) slope += frames[i].tangent().y;
             AnchorBlockEntity a = anchorUnder(d - i * SPACING);
             if (a == null) continue;
-            if (a.chain) chain = Math.max(chain, ChainMotorBlock.chainSpeed(level(), a));
+            if (a.chain) {
+                double cs = ChainMotorBlock.chainSpeed(level(), a);
+                if (a.boost) boost = Math.max(boost, cs * 5); else chain = Math.max(chain, cs);
+            }
+            if (a.type == TrackType.EAU) tow = TOW_SPEED;
+            if (a.type == TrackType.GLISSE && !Flume.fed(level(), a)) dry = true; // sans eau, la glissière freine
             if (a.type == TrackType.FREIN) { brake = true; brakeHold |= AnchorBlock.isPowered(level(), a.getBlockPos()); }
         }
         double room = holdRoom(s, d);
         boolean holding = room >= 0;
-        if (!holding) { dispatched = false; waited = 0; }
-        else dispatched |= AnchorBlock.isPowered(level(), s.a.getBlockPos());
+        if (!holding) { dispatched = departing = false; waited = 0; }
+        else departing |= AnchorBlock.isPowered(level(), s.a.getBlockPos());
 
         double speed = (last - GRAVITY * slope / cars()) * FRICTION;
         flag(CHAIN, false);
@@ -263,7 +319,9 @@ public class CoasterTrain extends Entity {
         else if (holding && !dispatched) {
             if (last == 0) { // à quai : départ automatique après la durée réglée sur le rail
                 speed = 0;
-                if (s.a.type == TrackType.STATION && !manual() && ++waited >= s.a.wait * 20) dispatched = true;
+                // les barres se ferment pendant les dernières ticks de l'attente, puis le train part
+                if (!departing && s.a.type.isStation() && !manual() && ++waited >= s.a.wait * 20 - 100 / BAR_STEP) departing = true;
+                if (departing) { if (moveBars(BAR_STEP) == 100) dispatched = true; } else moveBars(-BAR_STEP);
             } else if (last > 0) { // arrivée : freinage progressif jusqu'au bout de la gare
                 double target = room < 0.1 ? 0 : Math.max(0.04, Math.sqrt(2 * STATION_BRAKE * room));
                 speed = last > target ? Math.max(target, last - 0.08) : Math.max(last, Math.min(target, 0.04));
@@ -272,9 +330,14 @@ public class CoasterTrain extends Entity {
         else if (brakeHold) speed = approach(last, 0.02);
         else {
             if (brake && Math.abs(last) > SLOW_SPEED) speed = Math.signum(last) * Math.max(SLOW_SPEED, Math.abs(last) - BRAKE);
+            if (tow > 0 && speed <= tow) speed = tow; // le monorail tire le bateau
+            if (dry && Math.abs(speed) > 0.02) speed *= 0.93;
             if (chain > 0 && speed <= chain) { speed = chain; flag(CHAIN, true); } // la chaîne tire le train
+            if (boost > 0 && speed > 0.02 && speed < boost) speed = Math.min(boost, speed + BOOST_ACCEL); // le booster pousse jusqu'à sa vitesse
         }
         speed = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, speed));
+        if (!holding) moveBars(BAR_STEP);
+        flag(BRAKING, speed < last - 0.004 && (brake || brakeHold || holding));
 
         At at = walk(s, d + speed);
         if (at.blocked()) speed = 0;
@@ -284,12 +347,54 @@ public class CoasterTrain extends Entity {
         entityData.set(SPEED, (float) speed);
     }
 
+    /** Dépôt d'où le train est parti (pour le rappel). */
+    BlockPos home;
+
+    /** Dépôt le plus proche sur la voie : on remonte le circuit à reculons, puis vers l'avant (train bloqué n'importe où, ancienne sauvegarde). */
+    BlockPos findDepot() {
+        AnchorBlockEntity start = level().getBlockEntity(entityData.get(SEG)) instanceof AnchorBlockEntity a ? a : null;
+        for (boolean back : new boolean[] { true, false }) {
+            AnchorBlockEntity a = start;
+            for (int i = 0; i < 4096 && a != null; i++) {
+                if (a.type.isDepot() && a.activeNext() != null) return a.getBlockPos();
+                BlockPos n = back ? a.activePrev() : a.activeNext();
+                a = n != null && level().getBlockEntity(n) instanceof AnchorBlockEntity x && x != start ? x : null;
+            }
+        }
+        return null;
+    }
+
+    /** Ramène le train au dépôt, à l'arrêt, barres ouvertes. */
+    public boolean recall() {
+        if (home == null || !(level().getBlockEntity(home) instanceof AnchorBlockEntity ok && ok.type.isDepot() && ok.activeNext() != null)) home = findDepot();
+        if (home == null || !(level().getBlockEntity(home) instanceof AnchorBlockEntity a) || a.activeNext() == null) return false;
+        entityData.set(SEG, home);
+        entityData.set(SEG_END, a.activeNext());
+        entityData.set(DIST, (float) (SPACING / 2 + (cars() - 1) * SPACING));
+        entityData.set(SPEED, 0F);
+        entityData.set(BARS, 0);
+        dispatched = departing = false;
+        waited = 0;
+        return true;
+    }
+
     /** Lance le train s'il attend en gare ou au dépôt. */
     public boolean dispatch() {
         TrackSegment s = head();
-        if (dispatched || stopped() || s == null || !s.a.type.holds()) return false;
-        waited = 0;
-        return dispatched = true;
+        if (departing || dispatched || stopped() || s == null || !s.a.type.holds()) return false;
+        return departing = true;
+    }
+
+    /** Ferme (delta > 0) ou ouvre les barres ; joue le bruit du vérin au début du mouvement. */
+    int moveBars(int delta) {
+        int old = entityData.get(BARS), now = Math.max(0, Math.min(100, old + delta));
+        if (now == old) { barDir = 0; return now; }
+        entityData.set(BARS, now);
+        if (barDir != Integer.signum(delta)) {
+            barDir = Integer.signum(delta);
+            level().playSound(null, getX(), getY(), getZ(), Parc.SND_BARS, SoundSource.NEUTRAL, 1F, delta > 0 ? 1F : 0.9F);
+        }
+        return now;
     }
 
     // --- passagers : 4 places par wagon, on s'assoit à la place visée
@@ -301,7 +406,26 @@ public class CoasterTrain extends Entity {
         TrackSegment.Frame f = frames[Math.min(frames.length - 1, seat / 4)];
         double[] o = SEATS[seat % 4];
         // assise du modèle à 9 px au-dessus du rail
-        return f.pos().add(f.up().scale(0.16)).add(f.right().scale(o[0])).add(f.tangent().scale(o[1]));
+        return f.pos().add(f.up().scale(0.16 - drop(Math.min(frames.length - 1, seat / 4)))).add(f.right().scale(o[0])).add(f.tangent().scale(o[1]));
+    }
+
+    /** Point de vue d'un passager : œil dans le repère du wagon (suit les loopings) et orientation du wagon. */
+    public record View(Vec3 eye, org.joml.Quaternionf quat) {}
+
+    public View view(Entity e, float pt) {
+        if (frames == null || frames.length == 0) return null;
+        int seat = seatOf(e);
+        if (seat < 0 || seat >= frames.length * 4) seat = 0;
+        int i = Math.min(frames.length - 1, seat / 4);
+        TrackSegment.Frame b = frames[i], a = prevFrames != null && i < prevFrames.length && prevFrames[i] != null ? prevFrames[i] : b;
+        Vec3 t = a.tangent().lerp(b.tangent(), pt).normalize(), up = a.up().lerp(b.up(), pt).normalize();
+        Vec3 right = t.cross(up).normalize();
+        up = right.cross(t);
+        double[] o = SEATS[seat % 4];
+        // assise 0,16 au-dessus du rail ; l'œil est 1,27 plus haut (taille du joueur assis comme le serveur le place)
+        Vec3 eye = a.pos().lerp(b.pos(), pt).add(up.scale(0.16 + 1.27 - drop(i))).add(right.scale(o[0])).add(t.scale(o[1]));
+        var m = new org.joml.Matrix3f((float) -right.x, (float) -right.y, (float) -right.z, (float) up.x, (float) up.y, (float) up.z, (float) t.x, (float) t.y, (float) t.z);
+        return new View(eye, new org.joml.Quaternionf().setFromNormalized(m));
     }
 
     @Override protected void positionRider(Entity e, MoveFunction move) {
@@ -357,7 +481,18 @@ public class CoasterTrain extends Entity {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof Player p)) return false;
         // un coup retire le dernier wagon (rendu au joueur) ; le train disparaît avec son dernier wagon
         String c = composition();
-        if (!p.getAbilities().instabuild) spawnAtLocation(new ItemStack(c.charAt(c.length() - 1) == HEAD ? Parc.WAGON_TETE : Parc.WAGON));
+        CompoundTag design = design(c.length() - 1);
+        if (design != null) {
+            CompoundTag t = entityData.get(DESIGNS).copy();
+            t.remove("" + (c.length() - 1));
+            entityData.set(DESIGNS, t);
+        }
+        if (!p.getAbilities().instabuild) {
+            boolean head = c.charAt(c.length() - 1) == HEAD;
+            ItemStack drop = new ItemStack(design != null ? (head ? Parc.WAGON_PERSO_TETE : Parc.WAGON_PERSO) : head ? Parc.WAGON_TETE : Parc.WAGON);
+            if (design != null) drop.getOrCreateTag().put("Design", design);
+            spawnAtLocation(drop);
+        }
         ejectPassengers();
         if (c.length() == 1) discard();
         else entityData.set(CARS, c.substring(0, c.length() - 1));
@@ -378,6 +513,9 @@ public class CoasterTrain extends Entity {
         entityData.set(SPEED, tag.getFloat("Speed"));
         entityData.set(CARS, tag.getString("Cars"));
         entityData.set(FLAGS, tag.getByte("Flags"));
+        entityData.set(BARS, tag.getInt("Bars"));
+        entityData.set(DESIGNS, tag.getCompound("Designs"));
+        if (tag.contains("Home")) home = NbtUtils.readBlockPos(tag.getCompound("Home"));
     }
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
@@ -387,6 +525,9 @@ public class CoasterTrain extends Entity {
         tag.putFloat("Speed", entityData.get(SPEED));
         tag.putString("Cars", composition());
         tag.putByte("Flags", entityData.get(FLAGS));
+        tag.putInt("Bars", entityData.get(BARS));
+        tag.put("Designs", entityData.get(DESIGNS));
+        if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
     }
 
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return new ClientboundAddEntityPacket(this); }

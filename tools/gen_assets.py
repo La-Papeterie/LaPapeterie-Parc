@@ -49,7 +49,7 @@ for c, col in (('rouge', RED), ('jaune', YEL), ('bleue', BLUE), ('verte', GREEN)
 tex('item/lampion', lambda x, y: RED if 4 <= x <= 11 and 3 <= y <= 13 else DARK if 6 <= x <= 9 and y < 3 else None)
 
 
-SUPPORTS = ['support_coaster']  # modèles et textures : tools/gen_coaster.py (depuis tools/blockbench)
+SUPPORTS = ['support_coaster', 'attache_rail']  # modèles et textures : tools/gen_coaster.py (depuis tools/blockbench)
 
 # --- modèles et blockstates
 def model(name, parent, **tx): w(f'{A}/models/block/{name}.json', {'parent': parent, 'textures': tx})
@@ -103,19 +103,20 @@ for c in ('rouge', 'jaune', 'bleue', 'verte'):
     item(n)
 
 # --- données
-blocks = SUPPORTS + ['poteau_coaster', 'moteur_chaine', 'pupitre', f, 'guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc', 'lampion',
+blocks = SUPPORTS + ['support_beton', 'canal_eau', 'canal_eau_pente', 'poteau_coaster', 'moteur_chaine', 'pupitre', 'atelier_wagons', f, 'guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc', 'lampion',
           'ballon_rouge', 'ballon_jaune', 'ballon_bleu', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte']
 for n in blocks:
     w(f'{D}/{M}/loot_tables/blocks/{n}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [
         {'type': 'minecraft:item', 'name': f'{M}:{n}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 def tag(path, vals): w(f'{D}/minecraft/tags/blocks/{path}.json', {'replace': False, 'values': [f'{M}:{v}' for v in vals]})
 tag('fences', [f])
-tag('mineable/pickaxe', SUPPORTS + ['poteau_coaster', 'moteur_chaine', 'pupitre', f, 'lampion', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte'])
+tag('mineable/pickaxe', SUPPORTS + ['support_beton', 'canal_eau', 'canal_eau_pente', 'poteau_coaster', 'moteur_chaine', 'pupitre', 'atelier_wagons', f, 'lampion', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte'])
 tag('mineable/axe', ['guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc'])
 
-names = {'support_coaster': ('Support de rail', 'Track Support'),
-         'poteau_coaster': ('Poteau de coaster', 'Coaster Pillar'),
-         'moteur_chaine': ('Moteur de chaîne', 'Chain Motor'), 'pupitre': ('Pupitre de départ', 'Dispatch Panel'),
+names = {'support_coaster': ('Support de rail', 'Track Support'), 'attache_rail': ('Attache de rail (looping)', 'Track Clamp (loops)'),
+         'poteau_coaster': ('Poteau de coaster', 'Coaster Pillar'), 'support_beton': ('Support en béton', 'Concrete Support'),
+         'canal_eau': ("Canal d'eau", 'Water Channel'), 'canal_eau_pente': ("Canal d'eau en pente", 'Sloped Water Channel'),
+         'moteur_chaine': ('Moteur de chaîne', 'Chain Motor'), 'pupitre': ('Pupitre de départ', 'Dispatch Panel'), 'atelier_wagons': ('Atelier de wagons', 'Car Workshop'),
          f: ("Barrière de file d'attente", 'Queue Barrier'), 'guichet': ('Guichet', 'Ticket Booth'),
          'stand_popcorn': ('Stand de pop-corn', 'Popcorn Stand'), 'stand_barbe_a_papa': ('Stand de barbe à papa', 'Cotton Candy Stand'),
          'panneau_parc': ('Panneau du parc', 'Park Sign'), 'lampion': ('Lampion', 'Paper Lantern'),
@@ -135,12 +136,48 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
               f'item.{M}.rail_station': ('Rail de station', 'Station Track')[i],
               f'item.{M}.rail_depot': ('Rail de dépôt', 'Depot Track')[i],
               f'item.{M}.rail_frein': ('Rail de frein', 'Brake Track')[i],
+              f'item.{M}.rail_eau': ("Monorail d'eau (remorque les bateaux)", 'Water Monorail (tows boats)')[i],
+              f'item.{M}.rail_station_eau': ("Rail de quai d'eau", 'Water Station Track')[i],
+              f'item.{M}.rail_depot_eau': ("Rail de dépôt d'eau (bateaux)", 'Water Depot Track (boats)')[i],
+              f'item.{M}.rail_glisse': ("Rail de glissière d'eau", 'Water Flume Track')[i],
               f'item.{M}.outil_inclinaison': ("Outil d'inclinaison", 'Tilt Tool')[i],
               f'item.{M}.chaine_montee': ('Chaîne de montée', 'Lift Chain')[i],
               f'item.{M}.chaine_montee.posee': ('Chaîne posée sur ce rail', 'Chain added to this track')[i],
               f'item.{M}.chaine_montee.retiree': ('Chaîne retirée', 'Chain removed')[i],
+              f'subtitles.{M}.train.roll': ('Le train roule', 'Train rolling')[i],
+              f'subtitles.{M}.train.clack': ('Joints de rail', 'Rail joints')[i],
+              f'subtitles.{M}.train.chain': ('Chaîne de montée', 'Lift chain')[i],
+              f'subtitles.{M}.train.brake': ('Freinage', 'Braking')[i],
+              f'subtitles.{M}.train.bars': ('Barres de sécurité', 'Safety bars')[i],
+              f'item.{M}.wagon_perso_tete': ('Wagon de tête personnalisé', 'Custom Front Car')[i],
+              f'item.{M}.wagon_perso': ('Wagon personnalisé', 'Custom Car')[i],
+              f'item.{M}.wagon_piece': ('Pièce de wagon', 'Car Part')[i],
+              f'atelier.{M}.titre': ('Atelier de wagons', 'Car Workshop')[i],
+              f'atelier.{M}.coque': ('Coque', 'Body')[i],
+              f'atelier.{M}.sieges': ('Sièges', 'Seats')[i],
+              f'atelier.{M}.barres': ('Barrières', 'Restraints')[i],
+              f'atelier.{M}.roues': ('Roues', 'Wheels')[i],
+              f'atelier.{M}.motif': ('Motif', 'Pattern')[i],
+              f'atelier.{M}.c0': ('Couleur de la coque', 'Body colour')[i],
+              f'atelier.{M}.c1': ('Couleur des motifs', 'Pattern colour')[i],
+              f'atelier.{M}.c2': ('Couleur du titre', 'Title colour')[i],
+              f'atelier.{M}.texte': ('Titre sur les flancs', 'Title on the sides')[i],
+              f'atelier.{M}.tete': ('Fabriquer : wagon de tête', 'Build: front car')[i],
+              f'atelier.{M}.wagon': ('Fabriquer : wagon', 'Build: car')[i],
+              f'atelier.{M}.fait': ('Wagon fabriqué', 'Car built')[i],
+              f'atelier.{M}.hull.0': ('Classique', 'Classic')[i], f'atelier.{M}.hull.1': ('Fusée', 'Rocket')[i], f'atelier.{M}.hull.2': ('Dragon', 'Dragon')[i],
+              f'atelier.{M}.hull.3': ('Chenille', 'Caterpillar')[i], f'atelier.{M}.hull.4': ('Tronc', 'Log')[i], f'atelier.{M}.hull.5': ('Bateau', 'Boat')[i], f'atelier.{M}.wheel.3': ('Aucune (bateau)', 'None (boat)')[i],
+              f'atelier.{M}.seat.0': ('Baquets', 'Bucket seats')[i], f'atelier.{M}.seat.1': ('Banquette', 'Bench')[i], f'atelier.{M}.seat.2': ('Coques hautes', 'Shell seats')[i],
+              f'atelier.{M}.wheel.0': ('Acier', 'Steel')[i], f'atelier.{M}.wheel.1': ('Caoutchouc', 'Rubber')[i], f'atelier.{M}.wheel.2': ('Jaunes', 'Yellow')[i],
+              f'atelier.{M}.bar.0': ('Arceau lisse', 'Smooth lap bar')[i], f'atelier.{M}.bar.1': ('Barre en T', 'T bar')[i], f'atelier.{M}.bar.2': ('Aucune', 'None')[i],
+              f'atelier.{M}.motif.0': ('Aucun', 'None')[i], f'atelier.{M}.motif.1': ('Rayures', 'Stripes')[i], f'atelier.{M}.motif.2': ('Écailles', 'Scales')[i],
+              f'atelier.{M}.motif.3': ('Flammes', 'Flames')[i], f'atelier.{M}.motif.4': ('Damier', 'Checker')[i],
+              f'hud.{M}.distance': ('Distance : %s / %s blocs', 'Distance: %s / %s blocks')[i],
+              f'item.{M}.wagon_barre': ('Barre de sécurité', 'Safety bar')[i],
               f'block.{M}.pupitre.bouton_depart': ('Départ', 'Dispatch')[i],
               f'block.{M}.pupitre.bouton_mode': ('Mode automatique / manuel', 'Automatic / manual mode')[i],
+              f'block.{M}.pupitre.bouton_rappel': ('Rappeler au dépôt', 'Recall to depot')[i],
+              f'block.{M}.pupitre.rappel': ('Train rappelé au dépôt', 'Train recalled to the depot')[i],
               f'block.{M}.pupitre.bouton_urgence': ("Arrêt d'urgence / reprendre", 'Emergency stop / resume')[i],
               f'block.{M}.pupitre.sans_train': ('Aucun train à proximité', 'No train nearby')[i],
               f'block.{M}.pupitre.etat': ('Trains : %s  -  %s  -  %s', 'Trains: %s  -  %s  -  %s')[i],
@@ -151,11 +188,19 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
               f'block.{M}.pupitre.depart': ('Départ !', 'Dispatched!')[i],
               f'block.{M}.pupitre.aucun': ('Aucun train en gare', 'No train in the station')[i]})
     for k, v in {'pente': ('Pente', 'Pitch'), 'devers': ('Dévers', 'Bank'), 'cap': ('Cap', 'Yaw'), 'coupe': ('Rail coupé', 'Track cut'),
+                 'chaine_mode': ('Chaîne : %s (cliquer pour changer)', 'Chain: %s (click to change)'),
+                 'chaine_montee': ('montée (tracte)', 'lift (pulls)'),
+                 'chaine_booster': ('booster (accélère)', 'booster (speeds up)'),
+                 'looping': ('Looping oui / non', 'Loop on / off'),
+                 'loop_oui': ('Looping : r=%s', 'Loop: r=%s'),
+                 'loop_non': ('Pas de looping', 'No loop'),
+                 'auto': ('auto', 'auto'),
+                 'loop_court': ('Trop court pour un looping : au moins %s blocs entre les deux supports', 'Too short for a loop: at least %s blocks between the supports'),
                  'arret': ('Arrêt en gare : %s s', 'Station stop: %s s'),
                  'courbe_auto': ('Courbe auto (depuis le support précédent)', 'Auto curve (from the previous support)'),
-                 'virage': ('Virage trop serré : pose un support intermédiaire', 'Turn too sharp: add a support in between'),
+                 'virage': ('Virage trop serré (%s° pour %s° max) : pose un support intermédiaire plus en avant dans l\'axe du rail', 'Turn too sharp (%s° over the %s° limit): add a support further ahead along the track'),
                  'depart': ('Départ choisi : clique sur le support suivant', 'Start chosen: click the next support'),
-                 'relie': ('Rail posé', 'Track placed'), 'trop_loin': ('Trop loin (32 blocs max)', 'Too far (32 blocks max)'),
+                 'relie': ('Rail posé', 'Track placed'), 'trop_loin': ('Trop loin (44 blocs max)', 'Too far (44 blocks max)'),
                  'aide_rail': ('Clic droit sur un support puis sur le suivant : pose ce rail (ou change le type du rail déjà posé). Accroupi + clic droit : couper. Colorant sur un support : couleur du rail. Relier un support déjà relié crée un aiguillage (main vide pour changer de voie)',
                                'Right-click a support then the next: lay this track (or change the type of an existing one). Sneak + right-click: cut. Dye on a support: track colour. Linking an already linked support makes a switch (empty hand to change track)'),
                  'aiguillage': ('Aiguillage créé : clic droit à main vide sur le support pour changer de voie', 'Switch created: right-click the support with an empty hand to change track'),
@@ -168,3 +213,4 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
     w(f'{A}/lang/{lang}.json', L)
 
 exec(open('tools/gen_coaster.py', encoding='utf8').read())
+exec(open('tools/gen_sounds.py', encoding='utf8').read())

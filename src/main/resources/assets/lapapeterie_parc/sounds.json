@@ -1,0 +1,32 @@
+{
+  "train.roll": {
+    "sounds": [
+      "lapapeterie_parc:coaster_roll"
+    ],
+    "subtitle": "subtitles.lapapeterie_parc.train.roll"
+  },
+  "train.clack": {
+    "sounds": [
+      "lapapeterie_parc:coaster_clack"
+    ],
+    "subtitle": "subtitles.lapapeterie_parc.train.clack"
+  },
+  "train.chain": {
+    "sounds": [
+      "lapapeterie_parc:coaster_chain"
+    ],
+    "subtitle": "subtitles.lapapeterie_parc.train.chain"
+  },
+  "train.brake": {
+    "sounds": [
+      "lapapeterie_parc:coaster_brake"
+    ],
+    "subtitle": "subtitles.lapapeterie_parc.train.brake"
+  },
+  "train.bars": {
+    "sounds": [
+      "lapapeterie_parc:coaster_bars"
+    ],
+    "subtitle": "subtitles.lapapeterie_parc.train.bars"
+  }
+}

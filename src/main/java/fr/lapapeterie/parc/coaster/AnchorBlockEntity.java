@@ -29,6 +29,23 @@ public class AnchorBlockEntity extends BlockEntity {
     public int color = 0xC8202A;
     /** Rail de station : secondes d'arrêt avant le départ automatique. */
     public int wait = 10;
+    /** Le tronçon qui part de ce support est un looping (taille : rayon en blocs, 0 = automatique). */
+    public boolean loop;
+    /** Chaîne de ce tronçon : false = chaîne de montée (tracte), true = booster (accélère le train). */
+    public boolean boost;
+    public int loopSize;
+    /** Bloc qui contient le point du rail : c'est contre lui qu'on pose un moteur de chaîne. */
+    public BlockPos railBlock() { return BlockPos.containing(railPoint()); }
+
+    /** Support dont le tronçon sortant contient ce support : lui-même s'il a un suivant, sinon son précédent (pour régler un looping depuis l'arrivée). */
+    public AnchorBlockEntity loopOwner() {
+        if (next != null) return this;
+        if (prev != null && level != null && level.getBlockEntity(prev) instanceof AnchorBlockEntity p && worldPosition.equals(p.next)) return p;
+        return null;
+    }
+
+    /** Distance entre le centre des rails et la poutre qui les porte (un collier tient la poutre). */
+    public static final double SPINE = 0.42;
 
     public AnchorBlockEntity(BlockPos pos, BlockState state) { super(Parc.ANCHOR_BE, pos, state); }
 
@@ -45,7 +62,7 @@ public class AnchorBlockEntity extends BlockEntity {
     }
 
     /** Point du rail : un bloc au-dessus du centre du support (en dessous si le rail est à l'envers). */
-    public Vec3 railPoint() { return Vec3.atCenterOf(worldPosition).add(up()); }
+    public Vec3 railPoint() { return getBlockState().getBlock() instanceof AnchorBlock a && a.clamp ? Vec3.atCenterOf(worldPosition).add(up().scale(SPINE)) : Vec3.atCenterOf(worldPosition).add(up()); }
 
     public void setOrientation(float yaw, float pitch, float roll) {
         this.yaw = ((yaw % 360) + 360) % 360;
@@ -62,11 +79,24 @@ public class AnchorBlockEntity extends BlockEntity {
 
     /** Oublie toute liaison vers pos (l'autre support a coupé ses rails). */
     void unlink(BlockPos pos) {
-        if (pos.equals(next)) { next = null; chain = false; }
+        if (pos.equals(next)) { next = null; chain = false; loop = false; }
         if (pos.equals(nextAlt)) nextAlt = null;
         if (pos.equals(prev)) prev = null;
         if (pos.equals(prevAlt)) prevAlt = null;
         sync();
+    }
+
+    /** Tous les supports chargés (pour viser un rail). */
+    public static final java.util.Set<AnchorBlockEntity> ALL = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    @Override public void setLevel(net.minecraft.world.level.Level l) { super.setLevel(l); ALL.add(this); }
+
+    @Override public void setRemoved() { super.setRemoved(); ALL.remove(this); }
+
+    /** Coupe le tronçon entre ce support et l'autre. */
+    public void disconnect(BlockPos other) {
+        if (level != null && level.getBlockEntity(other) instanceof AnchorBlockEntity o) { o.unlink(worldPosition); o.sync(); }
+        unlink(other);
     }
 
     public void disconnectAll() {
@@ -75,6 +105,7 @@ public class AnchorBlockEntity extends BlockEntity {
             if (other != null && level.getBlockEntity(other) instanceof AnchorBlockEntity o) o.unlink(worldPosition);
         next = prev = nextAlt = prevAlt = null;
         altOut = altIn = false;
+        loop = false;
         chain = false;
     }
 
@@ -95,6 +126,9 @@ public class AnchorBlockEntity extends BlockEntity {
         tag.putString("Type", type.name());
         tag.putInt("Color", color);
         tag.putInt("Wait", wait);
+        tag.putBoolean("Loop", loop);
+        tag.putBoolean("Boost", boost);
+        tag.putInt("LoopSize", loopSize);
     }
 
     @Override public void load(CompoundTag tag) {
@@ -109,6 +143,9 @@ public class AnchorBlockEntity extends BlockEntity {
         try { type = TrackType.valueOf(tag.getString("Type")); } catch (IllegalArgumentException e) { type = TrackType.PARCOURS; }
         if (tag.contains("Color")) color = tag.getInt("Color");
         if (tag.contains("Wait")) wait = tag.getInt("Wait");
+        loop = tag.getBoolean("Loop");
+        boost = tag.getBoolean("Boost");
+        loopSize = tag.getInt("LoopSize");
     }
 
     @Override public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
