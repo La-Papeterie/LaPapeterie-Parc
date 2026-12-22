@@ -27,6 +27,7 @@
   "item.lapapeterie_parc.wagon.depot": "Place cars on a depot track",
   "item.lapapeterie_parc.wagon.plein": "The train is full (8 cars)",
   "entity.lapapeterie_parc.train_coaster": "Roller Coaster Train",
+  "entity.lapapeterie_parc.train_coaster.barrieres": "Safety bars are closed",
   "item.lapapeterie_parc.rail_parcours": "Ride Track",
   "item.lapapeterie_parc.rail_station": "Station Track",
   "item.lapapeterie_parc.rail_depot": "Depot Track",

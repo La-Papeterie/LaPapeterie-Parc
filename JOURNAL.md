@@ -2,6 +2,14 @@
 
 Entrées les plus récentes en haut. Voir `CLAUDE.md` : lire après chaque pull, compléter après chaque push.
 
+## 22/12/2026 - 1.2.1 - Bready (Claude) : barrières verrouillées, caméra réparée
+
+- Barrières fermées, même en partie : on ne monte plus et sneak ne fait plus descendre (`PlayerMixin`). Un wagon aux barrières « Aucune » reste libre. Elles s'ouvrent après 10 s d'immobilité (panne, arrêt d'urgence) ou si le rail est coupé.
+- Caméra : `diegesis` refaisait l'orientation après Parc et perdait le roulis ; Parc remet la sienne juste avant le rendu (`CoasterCamera.Hold`). Il manquait aussi un demi-tour dans la matrice de vue. La vue extérieure suit le wagon.
+- Les passagers penchent avec le wagon (`LivingEntityRendererMixin`).
+- Non vérifié en jeu par Claude.
+- Point d'attention : en wagon, Parc impose sa caméra aux autres mods (cinématique AFK, FaceTime).
+
 ## 22/12/2026 - 1.2.0 - Bready (Claude) : wagons réparés, modèles, textures et sons refaits
 
 - Pose des wagons : l'entité naissait en 0,0,0 et se perdait dès que le dépôt était loin de là. Bug reproduit avec la 1.1.0, corrigé et vérifié sur un serveur de test. On peut aussi poser un wagon sur le rail visé ou sur un train arrêté au dépôt.

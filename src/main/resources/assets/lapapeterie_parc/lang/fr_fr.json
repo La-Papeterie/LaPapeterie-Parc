@@ -27,6 +27,7 @@
   "item.lapapeterie_parc.wagon.depot": "Pose les wagons sur un rail de dépôt",
   "item.lapapeterie_parc.wagon.plein": "Le train est complet (8 wagons)",
   "entity.lapapeterie_parc.train_coaster": "Train de montagnes russes",
+  "entity.lapapeterie_parc.train_coaster.barrieres": "Barrières de sécurité fermées",
   "item.lapapeterie_parc.rail_parcours": "Rail de parcours",
   "item.lapapeterie_parc.rail_station": "Rail de station",
   "item.lapapeterie_parc.rail_depot": "Rail de dépôt",

@@ -69,8 +69,8 @@ public class CoasterTrain extends Entity {
     int barDir;
     /** Barres au tick précédent et courant (pour l'animation du rendu). */
     public float barsPrev, barsNow;
-    /** Ticks passés à l'arrêt en gare. */
-    int waited;
+    /** Ticks passés à l'arrêt en gare, et immobile par panne ou arrêt d'urgence. */
+    int waited, idle;
     /** Position suivie par le client : il avance seul à chaque tick et se recale en douceur sur le serveur. */
     BlockPos clientSeg, clientEnd;
     double clientDist;
@@ -334,7 +334,7 @@ public class CoasterTrain extends Entity {
     void physics() {
         TrackSegment s = head();
         double last = entityData.get(SPEED), d = entityData.get(DIST);
-        if (s == null) { entityData.set(SPEED, 0F); return; } // rail coupé : le train s'arrête
+        if (s == null) { entityData.set(SPEED, 0F); moveBars(-BAR_STEP); return; } // rail coupé : le train s'arrête et libère ses passagers
 
         double slope = 0, chain = 0, boost = 0, tow = 0;
         boolean brake = false, brakeHold = false, dry = false;
@@ -378,7 +378,9 @@ public class CoasterTrain extends Entity {
             if (boost > 0 && speed > 0.02 && speed < boost) speed = Math.min(boost, speed + BOOST_ACCEL); // le booster pousse jusqu'à sa vitesse
         }
         speed = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, speed));
-        if (!holding) moveBars(BAR_STEP);
+        // immobile 10 s (panne hors d'une gare, arrêt d'urgence n'importe où) : évacuation, sinon les passagers seraient enfermés
+        idle = holding && !stopped() || Math.abs(speed) > 0.02 ? 0 : idle + 1;
+        if (idle > 200) moveBars(-BAR_STEP); else if (!holding) moveBars(BAR_STEP);
         flag(BRAKING, speed < last - 0.004 && (brake || brakeHold || holding));
 
         At at = walk(s, d + speed);
@@ -442,6 +444,15 @@ public class CoasterTrain extends Entity {
     // --- passagers : 4 places par wagon, on s'assoit à la place visée
     int seatOf(Entity e) { CompoundTag t = entityData.get(SEATING); String k = "" + e.getId(); return t.contains(k) ? t.getInt(k) : -1; }
 
+    /** Barrière de ce wagon fermée, même en partie : on n'y monte pas et on n'en descend pas. Un wagon sans barrière reste libre. */
+    boolean locked(int car) {
+        CompoundTag d = design(car);
+        return entityData.get(BARS) > 0 && (d == null || d.getInt("Bar") < 2);
+    }
+
+    /** Ce passager est-il retenu par sa barrière ? */
+    public boolean holdsPassenger(Entity e) { return locked(Math.max(0, Math.min(cars() - 1, seatOf(e) / 4))); }
+
     @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < cars() * 4; }
 
     Vec3 seatPos(int seat) {
@@ -490,12 +501,14 @@ public class CoasterTrain extends Entity {
         int best = -1;
         double bestD = Double.MAX_VALUE;
         for (int seat = 0; seat < frames.length * 4; seat++) {
+            if (locked(seat / 4)) continue;
             final int sNum = seat;
             if (taken.getAllKeys().stream().anyMatch(k -> taken.getInt(k) == sNum)) continue;
             Vec3 to = seatPos(seat).subtract(eye);
             double along = Math.max(0, to.dot(look)), dist = to.subtract(look.scale(along)).lengthSqr();
             if (dist < bestD) { bestD = dist; best = seat; }
         }
+        if (best < 0 && entityData.get(BARS) > 0) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("entity.lapapeterie_parc.train_coaster.barrieres"), true);
         if (best < 0 || !player.startRiding(this)) return InteractionResult.PASS;
         CompoundTag t = taken.copy();
         t.putInt("" + player.getId(), best);

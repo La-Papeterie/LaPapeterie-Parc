@@ -20,7 +20,8 @@ public abstract class GameRendererMixin {
     @Redirect(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getXRot()F"))
     private float parc$xRot(Camera camera) {
         if (!CoasterCamera.active) return camera.getXRot();
-        CoasterCamera.pose.mulPose(camera.rotation().conjugate(new Quaternionf()));
+        ((CoasterCamera.Hold) camera).parc$hold();
+        CoasterCamera.pose.mulPose(CoasterCamera.viewMatrix(camera.rotation()));
         return 0F;
     }
 

@@ -152,6 +152,7 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
               f'item.{M}.wagon.depot': ('Pose les wagons sur un rail de dépôt', 'Place cars on a depot track')[i],
               f'item.{M}.wagon.plein': ('Le train est complet (8 wagons)', 'The train is full (8 cars)')[i],
               f'entity.{M}.train_coaster': ('Train de montagnes russes', 'Roller Coaster Train')[i],
+              f'entity.{M}.train_coaster.barrieres': ('Barrières de sécurité fermées', 'Safety bars are closed')[i],
               f'item.{M}.rail_parcours': ('Rail de parcours', 'Ride Track')[i],
               f'item.{M}.rail_station': ('Rail de station', 'Station Track')[i],
               f'item.{M}.rail_depot': ('Rail de dépôt', 'Depot Track')[i],
