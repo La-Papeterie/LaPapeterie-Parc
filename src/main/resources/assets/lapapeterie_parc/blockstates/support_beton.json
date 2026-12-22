@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "lapapeterie_parc:block/support_beton"
+      "model": "lapapeterie_parc:mesh/support_beton"
     }
   }
 }

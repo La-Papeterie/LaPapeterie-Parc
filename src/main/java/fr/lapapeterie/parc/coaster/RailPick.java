@@ -29,9 +29,11 @@ public final class RailPick {
             for (BlockPos to : new BlockPos[] { a.next, a.nextAlt }) {
                 TrackSegment seg = TrackSegment.of(level, a.getBlockPos(), to);
                 if (seg == null) continue;
-                int n = Math.max(2, (int) Math.ceil(seg.length * 2));
-                for (int i = 0; i <= n; i++) {
-                    Vec3 p = seg.at(seg.length * i / n).pos(), rel = p.subtract(eye);
+                // loin du joueur, on avance d'un coup de toute la distance qui reste hors de portée
+                double step;
+                for (double s = 0; s <= seg.length; s += step) {
+                    Vec3 rel = seg.at(s).pos().subtract(eye);
+                    step = Math.max(0.4, rel.length() - reach - RADIUS);
                     double t = rel.dot(dir);
                     if (t < 0 || t > reach || rel.subtract(dir.scale(t)).lengthSqr() > RADIUS * RADIUS) continue;
                     if (best == null || t < best.dist) best = new Hit(a, to, seg, t);

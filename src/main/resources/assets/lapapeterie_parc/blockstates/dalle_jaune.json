@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "lapapeterie_parc:block/dalle_jaune"
-    }
+    "": [
+      {
+        "model": "lapapeterie_parc:block/dalle_jaune"
+      },
+      {
+        "model": "lapapeterie_parc:block/dalle_jaune",
+        "y": 90
+      },
+      {
+        "model": "lapapeterie_parc:block/dalle_jaune",
+        "y": 180
+      },
+      {
+        "model": "lapapeterie_parc:block/dalle_jaune",
+        "y": 270
+      }
+    ]
   }
 }

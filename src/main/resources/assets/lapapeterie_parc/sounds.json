@@ -1,32 +1,152 @@
 {
   "train.roll": {
+    "subtitle": "subtitles.lapapeterie_parc.train.roll",
     "sounds": [
-      "lapapeterie_parc:coaster_roll"
-    ],
-    "subtitle": "subtitles.lapapeterie_parc.train.roll"
+      {
+        "name": "minecart/base",
+        "volume": 0.55,
+        "pitch": 0.8
+      }
+    ]
   },
-  "train.clack": {
+  "train.wind": {
+    "subtitle": "subtitles.lapapeterie_parc.train.wind",
     "sounds": [
-      "lapapeterie_parc:coaster_clack"
-    ],
-    "subtitle": "subtitles.lapapeterie_parc.train.clack"
+      {
+        "name": "item/elytra/elytra_loop",
+        "volume": 0.5,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "train.joint": {
+    "subtitle": "subtitles.lapapeterie_parc.train.joint",
+    "sounds": [
+      {
+        "name": "block/copper/step1",
+        "volume": 0.35,
+        "pitch": 0.6
+      },
+      {
+        "name": "block/copper/step2",
+        "volume": 0.35,
+        "pitch": 0.6
+      },
+      {
+        "name": "block/copper/step3",
+        "volume": 0.35,
+        "pitch": 0.6
+      },
+      {
+        "name": "block/copper/step4",
+        "volume": 0.35,
+        "pitch": 0.6
+      },
+      {
+        "name": "block/copper/step5",
+        "volume": 0.35,
+        "pitch": 0.6
+      },
+      {
+        "name": "block/copper/step6",
+        "volume": 0.35,
+        "pitch": 0.6
+      }
+    ]
   },
   "train.chain": {
+    "subtitle": "subtitles.lapapeterie_parc.train.chain",
     "sounds": [
-      "lapapeterie_parc:coaster_chain"
-    ],
-    "subtitle": "subtitles.lapapeterie_parc.train.chain"
+      {
+        "name": "block/chain/step1",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/chain/step2",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/chain/step3",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/chain/step4",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/chain/step5",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/chain/step6",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
   },
   "train.brake": {
+    "subtitle": "subtitles.lapapeterie_parc.train.brake",
     "sounds": [
-      "lapapeterie_parc:coaster_brake"
-    ],
-    "subtitle": "subtitles.lapapeterie_parc.train.brake"
+      {
+        "name": "random/fizz",
+        "volume": 0.25,
+        "pitch": 0.7
+      }
+    ]
   },
   "train.bars": {
+    "subtitle": "subtitles.lapapeterie_parc.train.bars",
     "sounds": [
-      "lapapeterie_parc:coaster_bars"
-    ],
-    "subtitle": "subtitles.lapapeterie_parc.train.bars"
+      {
+        "name": "block/iron_trapdoor/close1",
+        "volume": 0.5,
+        "pitch": 0.8
+      },
+      {
+        "name": "block/iron_trapdoor/close2",
+        "volume": 0.5,
+        "pitch": 0.8
+      },
+      {
+        "name": "block/iron_trapdoor/close3",
+        "volume": 0.5,
+        "pitch": 0.8
+      },
+      {
+        "name": "block/iron_trapdoor/close4",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "train.water": {
+    "subtitle": "subtitles.lapapeterie_parc.train.water",
+    "sounds": [
+      {
+        "name": "liquid/water",
+        "volume": 0.6,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "train.splash": {
+    "subtitle": "subtitles.lapapeterie_parc.train.splash",
+    "sounds": [
+      {
+        "name": "liquid/splash2",
+        "volume": 0.45,
+        "pitch": 1.0
+      },
+      {
+        "name": "liquid/heavy_splash",
+        "volume": 0.45,
+        "pitch": 1.0
+      }
+    ]
   }
 }

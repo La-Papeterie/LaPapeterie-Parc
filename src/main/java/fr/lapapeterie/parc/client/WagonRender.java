@@ -2,96 +2,66 @@ package fr.lapapeterie.parc.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import fr.lapapeterie.parc.Parc;
+import fr.lapapeterie.parc.coaster.WagonItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-/** Dessine un wagon personnalisé : pièces (châssis, roues, coque, sièges, motif), barrières animées et titre sur les flancs. */
+/** Dessine un wagon d'après son plan : châssis, roues, coque, sièges, barrières animées et titre sur les flancs. Origine : centre du rail, avant vers +z. */
 public final class WagonRender {
-    /** Charnières des barres, au-dessus des dossiers : (x, z) en pixels du modèle, à 28,5 px de hauteur. */
-    static final double[][] HINGES = { { 4, 8 }, { 12, 8 }, { 4, -3.2 }, { 12, -3.2 } };
-    private static final Map<String, List<ItemStack>> CACHE = new HashMap<>();
-    private static final ItemStack BAR_ARC = new ItemStack(Parc.WAGON_BARRE);
+    /** Charnières des barres, au-dessus des dossiers : (x, z) en blocs. */
+    private static final float[][] HINGES = { { -0.25F, 0 }, { 0.25F, 0 }, { -0.25F, -0.7F }, { 0.25F, -0.7F } };
+    private static final float HINGE_Y = 20.5F / 16;
+    /** Demi-largeur de chaque coque à la hauteur du titre. */
+    private static final float[] FLANK = { 0.675F, 0.655F, 0.70F, 0.70F, 0.725F, 0.735F };
 
     private WagonRender() {}
 
-    private static ItemStack piece(int model, CompoundTag d) {
-        ItemStack s = new ItemStack(Parc.WAGON_PIECE);
-        CompoundTag t = s.getOrCreateTag();
-        t.putInt("CustomModelData", model);
-        t.putInt("C0", d.getInt("C0"));
-        t.putInt("C1", d.getInt("C1"));
-        return s;
+    private static void piece(String name, boolean near, int body, int accent, int motif, PoseStack pose, MultiBufferSource buf, int light) {
+        Mesh.get(near ? name : name + "_loin").draw(pose.last(), buf.getBuffer(RenderType.entityCutoutNoCull(WagonTexture.get(name, body, accent, motif))), light);
     }
 
-    private static List<ItemStack> pieces(CompoundTag d, boolean head) {
-        String key = head + d.toString();
-        List<ItemStack> list = CACHE.get(key);
-        if (list != null) return list;
-        if (CACHE.size() > 200) CACHE.clear();
-        list = new ArrayList<>();
-        list.add(piece(600, d));
-        list.add(piece(300 + d.getInt("Wheel"), d));
-        list.add(piece((head ? 150 : 100) + d.getInt("Hull"), d));
-        list.add(piece(200 + d.getInt("Seat"), d));
-        if (d.getInt("Motif") > 0) list.add(piece(500 + d.getInt("Motif"), d));
-        CACHE.put(key, list);
-        return list;
-    }
-
-    /** closed : 0 = barrières levées, 1 = baissées. */
-    public static void draw(CompoundTag d, boolean head, float closed, PoseStack pose, MultiBufferSource buf, int light, Level level, int seed, boolean near) {
-        var items = Minecraft.getInstance().getItemRenderer();
-        int body = d.getInt("C0"), accent = d.getInt("C1");
-        if (near) { // de loin on ne dessine que la coque
-            if (d.getInt("Wheel") < 3) { // roues « aucune » : bateau, pas de châssis
-                WagonMesh.get("chassis").draw(pose, buf, light, body, accent, 0);
-                WagonMesh.get("wheel_" + d.getInt("Wheel")).draw(pose, buf, light, body, accent, 0);
-            }
-            WagonMesh.get("seat_" + d.getInt("Seat")).draw(pose, buf, light, body, accent, 0);
+    /** closed : 0 = barrières levées, 1 = baissées. detail : 2 = tout, 1 = formes simplifiées, 0 = coque seule. */
+    public static void draw(CompoundTag d, boolean head, float closed, PoseStack pose, MultiBufferSource buf, int light, int detail) {
+        int body = d.getInt("C0"), accent = d.getInt("C1"), hull = d.getInt("Hull"), wheel = d.getInt("Wheel"), bar = d.getInt("Bar");
+        boolean near = detail == 2;
+        piece("hull_" + hull + (head ? "_head" : "_car"), near, body, accent, d.getInt("Motif"), pose, buf, light);
+        if (detail == 0) return;
+        if (wheel < 3) { // roues « aucune » : bateau, pas de châssis
+            piece("chassis", near, 0, 0, 0, pose, buf, light);
+            piece("wheel_" + wheel, near, 0, 0, 0, pose, buf, light);
         }
-        WagonMesh.get("hull_" + d.getInt("Hull") + (head ? "_head" : "_car")).draw(pose, buf, light, body, accent, d.getInt("Motif"));
-        int bar = d.getInt("Bar");
-        if (bar < 2 && near) {
-            ItemStack stack = bar == 0 ? BAR_ARC : barT();
-            for (double[] h : HINGES) {
-                pose.pushPose();
-                pose.translate((h[0] - 8) / 16, (28.5 - 8) / 16, (h[1] - 8) / 16);
-                pose.mulPose(Axis.XP.rotationDegrees(-100 * (1 - closed)));
-                items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buf, level, seed);
-                pose.popPose();
-            }
+        piece("seat_" + d.getInt("Seat"), near, 0, accent, 0, pose, buf, light);
+        if (bar < 2) for (float[] h : HINGES) {
+            pose.pushPose();
+            pose.translate(h[0], HINGE_Y, h[1]);
+            pose.mulPose(Axis.XP.rotationDegrees(-100 * (1 - closed)));
+            piece("bar_" + bar, near, 0, 0, 0, pose, buf, light);
+            pose.popPose();
         }
         String text = d.getString("Text");
-        if (!text.isEmpty() && near) {
-            Font font = Minecraft.getInstance().font;
-            float width = Math.max(1, font.width(text)), s = Math.min(0.03125F, 1.25F / width);
-            int color = 0xFF000000 | d.getInt("C2");
-            for (int side = -1; side <= 1; side += 2) {
-                pose.pushPose();
-                pose.translate((side < 0 ? -2.95 - 8 : 18.95 - 8) / 16, (17.5 - 8) / 16, (7 - 8) / 16);
-                pose.mulPose(Axis.YP.rotationDegrees(side < 0 ? -90 : 90));
-                pose.scale(s, -s, s);
-                font.drawInBatch(text, -width / 2F, -4F, color, false, pose.last().pose(), buf, Font.DisplayMode.NORMAL, 0, light);
-                pose.popPose();
-            }
+        if (text.isEmpty() || !near) return;
+        Font font = Minecraft.getInstance().font;
+        float s = Math.min(0.03125F, 1.25F / Math.max(1, font.width(text)));
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            pose.translate(side * FLANK[hull], 0.56F, -0.05F);
+            pose.mulPose(Axis.YP.rotationDegrees(side * 90));
+            pose.scale(s, -s, s);
+            font.drawInBatch(text, -font.width(text) / 2F, -4F, 0xFF000000 | d.getInt("C2"), false, pose.last().pose(), buf, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+            pose.popPose();
         }
     }
 
-    private static ItemStack barTCache;
-    private static ItemStack barT() {
-        if (barTCache == null) { barTCache = new ItemStack(Parc.WAGON_PIECE); barTCache.getOrCreateTag().putInt("CustomModelData", 401); }
-        return barTCache;
+    /** Wagon tenu en main ou dans l'inventaire : le vrai modèle, aux couleurs du plan. */
+    static void item(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        draw(WagonItem.designOf(stack), ((WagonItem) stack.getItem()).head, 1, pose, buf, light, ctx == ItemDisplayContext.GUI ? 1 : 2);
+        pose.popPose();
     }
 }

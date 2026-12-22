@@ -109,7 +109,7 @@ public class AtelierScreen extends Screen {
         pose.mulPose(Axis.YP.rotationDegrees(((level.getGameTime() + pt) * 1.5F) % 360 + 35));
         pose.translate(0, -0.55, 0.06);
         Lighting.setupFor3DItems();
-        WagonRender.draw(WagonDesign.sanitize(last), true, Mth.clamp(0.5F + 0.5F * Mth.sin((level.getGameTime() + pt) / 25F), 0, 1), pose, g.bufferSource(), 0xF000F0, level, 0, true);
+        WagonRender.draw(WagonDesign.sanitize(last), true, Mth.clamp(0.5F + 0.5F * Mth.sin((level.getGameTime() + pt) / 25F), 0, 1), pose, g.bufferSource(), 0xF000F0, 2);
         g.flush();
         pose.popPose();
     }

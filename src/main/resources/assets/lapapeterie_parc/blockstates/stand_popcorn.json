@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "lapapeterie_parc:block/stand_popcorn"
+      "model": "lapapeterie_parc:mesh/stand_popcorn"
     },
     "facing=east": {
-      "model": "lapapeterie_parc:block/stand_popcorn",
+      "model": "lapapeterie_parc:mesh/stand_popcorn",
       "y": 90
     },
     "facing=south": {
-      "model": "lapapeterie_parc:block/stand_popcorn",
+      "model": "lapapeterie_parc:mesh/stand_popcorn",
       "y": 180
     },
     "facing=west": {
-      "model": "lapapeterie_parc:block/stand_popcorn",
+      "model": "lapapeterie_parc:mesh/stand_popcorn",
       "y": 270
     }
   }

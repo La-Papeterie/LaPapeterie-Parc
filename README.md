@@ -7,7 +7,7 @@
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-62B47A)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-DBD0B4)
 ![Java](https://img.shields.io/badge/Java-17-007396)
-![Version](https://img.shields.io/badge/version-1.1.0-6C5CE7)
+![Version](https://img.shields.io/badge/version-1.2.0-6C5CE7)
 ![Licence](https://img.shields.io/badge/licence-All%20Rights%20Reserved-lightgrey)
 
 </div>
@@ -15,7 +15,7 @@
 ## Installation
 
 1. Minecraft 1.20.1 avec Fabric Loader (0.14 ou plus) et Fabric API.
-2. Télécharger `lapapeterie_parc-fabric-1.1.0.jar` dans les [releases](https://github.com/La-Papeterie/LaPapeterie-Parc/releases) et le mettre dans `mods`, **côté client et côté serveur**.
+2. Télécharger `lapapeterie_parc-fabric-1.2.0.jar` dans les [releases](https://github.com/La-Papeterie/LaPapeterie-Parc/releases) et le mettre dans `mods`, **côté client et côté serveur**.
 
 - **Create est facultatif** : il permet seulement d'entraîner les moteurs de chaîne avec ses arbres.
 - Il n'y a pas de version Forge.
@@ -26,7 +26,7 @@
 1. **Poser des supports** : support de rail, support en béton, ou attache de rail (flottante, pour les loopings). Le rail part dans la direction du regard.
 2. **Relier** : avec un rail en main, clic droit sur un support puis sur le suivant (44 blocs max). Refaire l'opération avec un autre rail change le type du tronçon. Accroupi + clic droit : couper.
 3. **Régler** : l'outil d'inclinaison ouvre une fenêtre sur le support visé : cap, pente, dévers, courbe auto, looping et sa taille, durée d'arrêt en gare, mode de la chaîne.
-4. **Poser le train** : clic droit avec un wagon sur un rail de dépôt. Les suivants s'accrochent à l'arrière (8 wagons max, 4 places chacun). Frapper le train retire le dernier wagon.
+4. **Poser le train** : clic droit avec un wagon sur un rail de dépôt, sur son support, ou sur un train à l'arrêt au dépôt. Les suivants s'accrochent à l'arrière (8 wagons max, 4 places chacun). Frapper le train retire le dernier wagon.
 5. **Monter** : clic droit sur un wagon, à la place visée. La caméra suit le wagon, loopings compris.
 
 Un colorant sur un support change la couleur du rail. Relier un support qui a déjà un rail crée un **aiguillage** : clic droit à main vide pour changer de voie.
@@ -83,7 +83,14 @@ Le jar sort dans `fabric/build/libs/`.
 
 ## État
 
-La 1.1.0 a été peu testée en jeu.
+La 1.2.0 a de nouveaux modèles, contrôlés sur des rendus hors jeu. FPS non mesurés.
+
+## Modèles et sons
+
+- Modèles 3D, textures et icônes : `bash tools/blender/tout.sh` (Blender 5.3, environ 20 minutes ; `--vite` pour un brouillon).
+- États de blocs, langues, sons, textures planes : `python tools/gen_assets.py`.
+- Contrôles sans lancer le jeu : `tools/verif_ressources.py`, `tools/blender/verif.py`, `tools/blender/verif_voie.py`.
+- Les sons réutilisent par référence des enregistrements de Minecraft : aucun fichier audio dans le mod.
 
 ## Crédits et licence
 

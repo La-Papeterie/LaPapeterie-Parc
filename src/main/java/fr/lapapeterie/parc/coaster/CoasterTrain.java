@@ -95,17 +95,23 @@ public class CoasterTrain extends Entity {
         entityData.set(CARS, cars);
         updateFrames();
         prevFrames = frames;
+        // sans ça l'entité naît en 0,0,0 : loin de là, dans un chunk non chargé, elle ne bouge jamais et le wagon semble perdu
+        setPos(frames[0].pos());
     }
 
     public String composition() { return entityData.get(CARS).isEmpty() ? String.valueOf(HEAD) : entityData.get(CARS); }
 
     public int cars() { return composition().length(); }
 
-    /** Train arrêté sur un rail de dépôt : on peut y accrocher des wagons. */
-    public boolean inDepot() {
+    /** Train arrêté sur un rail de dépôt (celui-ci, ou n'importe lequel si null) : on peut y accrocher des wagons. */
+    public boolean inDepot(AnchorBlockEntity depot) {
         if (Math.abs(entityData.get(SPEED)) > 0.01) return false;
-        AnchorBlockEntity a = anchorUnder(entityData.get(DIST));
-        return a != null && a.type.isDepot();
+        // support visé : la tête a pu avancer sur le tronçon suivant, on regarde sous chaque wagon
+        for (int i = 0; i < cars(); i++) {
+            AnchorBlockEntity a = anchorUnder(entityData.get(DIST) - i * SPACING);
+            if (a != null && a.type.isDepot() && (depot == null || a.depotStart() == depot.depotStart())) return true;
+        }
+        return false;
     }
 
     /** Accroche un wagon à l'arrière : le train avance d'une longueur de wagon pour lui faire de la place. */
@@ -142,8 +148,13 @@ public class CoasterTrain extends Entity {
         prevFrames = frames;
         updateFrames();
         if (prevFrames == null || prevFrames.length != frames.length) prevFrames = frames;
-        if (frames.length > 0 && frames[0] != null) setPos(frames[0].pos());
-        if (level().isClientSide) splash();
+        if (frames.length > 0 && frames[0] != null) {
+            // train fantôme de la 1.1.0, resté en 0,0,0 : il ne rejoint son dépôt que si la place est libre
+            if (!level().isClientSide && tickCount <= 2 && position().distanceTo(frames[0].pos()) > 64
+                    && !level().getEntitiesOfClass(CoasterTrain.class, new AABB(frames[0].pos(), frames[0].pos()).inflate(12), t -> t != this).isEmpty()) { discard(); return; }
+            setPos(frames[0].pos());
+        }
+        if (level().isClientSide) { splash(); noises(); }
     }
 
     /** Repère à la distance d depuis le début du tronçon seg (d peut déborder sur les tronçons voisins). */
@@ -176,6 +187,37 @@ public class CoasterTrain extends Entity {
         }
         frames = f;
         wet = wt;
+    }
+
+    /** Chemin parcouru (client), pour rythmer les bruits, et état au tick précédent. */
+    private double odometer;
+    private boolean wasBraking, wasSteep;
+
+    /** Bruits brefs, au rythme du chemin parcouru : cliquet de la chaîne, joints de rail sous chaque wagon, purge des freins, arrivée dans l'eau. */
+    private void noises() {
+        double speed = Math.abs(entityData.get(SPEED)), before = odometer;
+        odometer += speed;
+        if (onChain() && Math.floor(odometer / 0.45) != Math.floor(before / 0.45)) play(Parc.SND_CHAIN, frames.length - 1, 0.8F, 0.95F + random.nextFloat() * 0.1F);
+        else if (speed > 0.12 && !wet[0]) for (int i = 0; i < frames.length; i++) // un joint tous les 8 blocs
+            if (Math.floor((odometer - i * SPACING) / 8) != Math.floor((before - i * SPACING) / 8)) play(Parc.SND_JOINT, i, (float) Math.min(1, 0.25 + speed * 0.4), 0.9F + (float) Math.min(0.5, speed * 0.2));
+        if (braking() && !wasBraking) play(Parc.SND_BRAKE, 0, 1, 0.9F + random.nextFloat() * 0.2F);
+        wasBraking = braking();
+        double fall = -frames[0].tangent().y * Math.signum(entityData.get(SPEED));
+        if (wet[0] && wasSteep && fall < 0.25 && speed > 0.3) { // bas de la glissière : gerbe d'eau
+            play(Parc.SND_SPLASH, 0, (float) Math.min(1, speed), 0.9F + random.nextFloat() * 0.2F);
+            TrackSegment.Frame f = frames[0];
+            for (int k = 0; k < 60; k++) {
+                Vec3 p = f.pos().add(f.tangent().scale(1 + random.nextDouble())).add(f.right().scale((random.nextDouble() - 0.5) * 1.6));
+                Vec3 v = f.right().scale((random.nextDouble() - 0.5) * 0.5).add(f.tangent().scale(speed * 0.4));
+                level().addParticle(ParticleTypes.SPLASH, p.x, p.y + 0.2, p.z, v.x, 0.3 + random.nextDouble() * 0.4, v.z);
+            }
+        }
+        wasSteep = fall > 0.25 || wasSteep && fall > 0.1;
+    }
+
+    private void play(net.minecraft.sounds.SoundEvent s, int car, float volume, float pitch) {
+        Vec3 p = frames[car].pos();
+        level().playLocalSound(p.x, p.y, p.z, s, SoundSource.NEUTRAL, volume, pitch, false);
     }
 
     /** Éclaboussures autour des wagons qui flottent. */
@@ -437,6 +479,9 @@ public class CoasterTrain extends Entity {
     }
 
     @Override public InteractionResult interact(Player player, InteractionHand hand) {
+        // le train posé cache le support : un wagon en main s'accroche au lieu de faire monter le joueur
+        if (player.getItemInHand(hand).getItem() instanceof WagonItem)
+            return level().isClientSide ? InteractionResult.SUCCESS : WagonItem.attach(this, player, player.getItemInHand(hand));
         if (player.isSecondaryUseActive() || frames == null || !canAddPassenger(player)) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         // place libre la plus proche du regard du joueur

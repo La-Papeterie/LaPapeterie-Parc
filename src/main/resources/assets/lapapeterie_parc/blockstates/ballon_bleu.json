@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "lapapeterie_parc:block/ballon_bleu"
+      "model": "lapapeterie_parc:mesh/ballon_bleu"
     }
   }
 }

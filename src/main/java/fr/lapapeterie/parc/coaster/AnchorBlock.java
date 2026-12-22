@@ -29,26 +29,31 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Support de rail : un point du circuit, avec son orientation (cap, pente, dévers). Le tronçon qui en part a un type et une couleur. */
 public class AnchorBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
-    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED, BAS = fr.lapapeterie.parc.PoteauBlock.BAS;
     static final VoxelShape SHAPE = box(3, 0, 3, 13, 16, 13), CLAMP_SHAPE = box(4, 4, 4, 12, 12, 12);
     /** Collier : le rail passe au centre du bloc (sinon un bloc au-dessus du support). */
     public final boolean clamp;
 
     public AnchorBlock(Properties p) { this(p, false); }
 
-    public AnchorBlock(Properties p, boolean clamp) { super(p); this.clamp = clamp; registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false)); }
+    public AnchorBlock(Properties p, boolean clamp) { super(p); this.clamp = clamp; registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(BAS, false)); }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) { b.add(WATERLOGGED); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) { b.add(WATERLOGGED, BAS); }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(WATERLOGGED, ctx.getLevel().getFluidState(ctx.getClickedPos()).getType() == Fluids.WATER);
+        return bride(defaultBlockState().setValue(WATERLOGGED, ctx.getLevel().getFluidState(ctx.getClickedPos()).getType() == Fluids.WATER), ctx.getLevel(), ctx.getClickedPos());
     }
 
     @Override public FluidState getFluidState(BlockState s) { return s.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(s); }
 
     @Override public BlockState updateShape(BlockState s, Direction d, BlockState n, LevelAccessor level, BlockPos pos, BlockPos np) {
         if (s.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-        return super.updateShape(s, d, n, level, pos, np);
+        return bride(super.updateShape(s, d, n, level, pos, np), level, pos);
+    }
+
+    /** Bride au pied du support, sauf s'il est posé sur un pilier. */
+    private static BlockState bride(BlockState s, LevelAccessor level, BlockPos pos) {
+        return s.setValue(BAS, !fr.lapapeterie.parc.PoteauBlock.continues(level.getBlockState(pos.below()), Direction.DOWN));
     }
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new AnchorBlockEntity(pos, state); }

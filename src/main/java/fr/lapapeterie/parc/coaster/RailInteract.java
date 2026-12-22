@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.DyeItem;
 
-/** Clic droit sur un rail visé : colorant = colore le tronçon, rail + accroupi = coupe le tronçon. Le serveur refait la visée lui-même. */
+/** Clic droit sur un rail visé : colorant = colore le tronçon, wagon = le pose, rail + accroupi = coupe le tronçon. Le serveur refait la visée lui-même. */
 public final class RailInteract {
     public static final ResourceLocation PACKET = Parc.id("rail");
 
@@ -17,7 +17,7 @@ public final class RailInteract {
         ServerPlayNetworking.registerGlobalReceiver(PACKET, (server, player, handler, buf, sender) -> {
             int action = buf.readByte();
             server.execute(() -> {
-                if (player.isSpectator()) return;
+                if (player.isSpectator() || !player.mayBuild()) return;
                 RailPick.Hit h = RailPick.pickFor(player);
                 if (h == null) return;
                 if (action == 0) {
@@ -28,6 +28,9 @@ public final class RailInteract {
                         h.from().sync();
                         return;
                     }
+                } else if (action == 2) {
+                    for (InteractionHand hand : InteractionHand.values())
+                        if (player.getItemInHand(hand).getItem() instanceof WagonItem) { WagonItem.place(h.from(), player, player.getItemInHand(hand)); return; }
                 } else if (player.isShiftKeyDown() && (player.getMainHandItem().getItem() instanceof RailItem || player.getOffhandItem().getItem() instanceof RailItem)) {
                     h.from().disconnect(h.to());
                     h.from().sync();

@@ -1,7 +1,17 @@
 {
-  "variants": {
-    "": {
-      "model": "lapapeterie_parc:block/support_coaster"
+  "multipart": [
+    {
+      "apply": {
+        "model": "lapapeterie_parc:mesh/support_coaster"
+      }
+    },
+    {
+      "when": {
+        "bas": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_bas"
+      }
     }
-  }
+  ]
 }

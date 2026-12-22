@@ -1,16 +1,91 @@
 {
-  "variants": {
-    "axis=y": {
-      "model": "lapapeterie_parc:block/poteau_coaster"
+  "multipart": [
+    {
+      "when": {
+        "axis": "y"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau"
+      }
     },
-    "axis=x": {
-      "model": "lapapeterie_parc:block/poteau_coaster",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "axis": "y",
+        "bas": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_bas"
+      }
     },
-    "axis=z": {
-      "model": "lapapeterie_parc:block/poteau_coaster",
-      "x": 90
+    {
+      "when": {
+        "axis": "y",
+        "haut": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_haut"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "bas": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_bas",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "haut": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_haut",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "bas": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_bas",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "haut": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/poteau_haut",
+        "x": 90
+      }
     }
-  }
+  ]
 }

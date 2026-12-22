@@ -104,7 +104,7 @@ public final class TrackSegment {
                 || !(to.equals(a.next) || to.equals(a.nextAlt))) return null;
         if (!(level.getBlockEntity(to) instanceof AnchorBlockEntity b)) return null;
         // le calcul (échantillonnage de la courbe et du repère) est coûteux : on le garde tant que les deux supports ne changent pas
-        Key k = new Key(level.dimension(), from.asLong(), to.asLong());
+        Key k = new Key(level.isClientSide, level.dimension(), from.asLong(), to.asLong());
         int sig = signature(a, b);
         TrackSegment c = CACHE.get(k);
         if (c != null && c.a == a && c.b == b && c.sig == sig) return c;
@@ -115,7 +115,8 @@ public final class TrackSegment {
         return s;
     }
 
-    private record Key(net.minecraft.resources.ResourceKey<Level> dim, long a, long b) {}
+    /** Le côté compte : en solo, client et serveur ont chacun leurs supports et s'effaceraient l'un l'autre à chaque tick. */
+    private record Key(boolean client, net.minecraft.resources.ResourceKey<Level> dim, long a, long b) {}
     private static final java.util.concurrent.ConcurrentHashMap<Key, TrackSegment> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private int sig;
 
@@ -155,8 +156,8 @@ public final class TrackSegment {
     /** Repère à la distance s (0..length) depuis A. */
     public Frame at(double s) {
         s = Math.max(0, Math.min(length, s));
-        int i = 1;
-        while (i < SAMPLES && lengths[i] < s) i++;
+        int i = java.util.Arrays.binarySearch(lengths, s);
+        i = Math.max(1, Math.min(SAMPLES, i < 0 ? -i - 1 : i));
         double seg = lengths[i] - lengths[i - 1];
         double f = seg > 0 ? (s - lengths[i - 1]) / seg : 0, u = (i - 1 + f) / SAMPLES;
         Vec3 t = tans[i - 1].lerp(tans[i], f).normalize();

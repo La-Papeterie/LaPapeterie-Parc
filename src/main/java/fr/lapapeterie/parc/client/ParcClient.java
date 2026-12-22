@@ -14,13 +14,13 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
 public class ParcClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Parc.BARRIERE, Parc.LAMPION,
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutoutMipped(), Parc.BARRIERE, Parc.LAMPION,
                 Parc.GUICHET, Parc.STAND_POPCORN, Parc.STAND_BARBE_A_PAPA, Parc.PANNEAU,
                 Parc.SUPPORT, Parc.ATTACHE, Parc.POTEAU, Parc.MOTEUR_CHAINE, Parc.PUPITRE);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Parc.BALLONS);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Parc.SUPPORT_BETON);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutoutMipped(), Parc.BALLONS);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutoutMipped(), Parc.SUPPORT_BETON, Parc.ATELIER);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), Parc.CANAL, Parc.CANAL_PENTE);
-        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((s, l, p, t) -> 0x3F76E4, Parc.CANAL, Parc.CANAL_PENTE);
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register((s, l, p, t) -> l == null || p == null ? 0x3F76E4 : net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(l, p), Parc.CANAL, Parc.CANAL_PENTE);
         // hitbox des rails : contour du tronçon visé, et clic droit (colorant : colorer ; rail + accroupi : couper)
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
@@ -46,10 +46,11 @@ public class ParcClient implements ClientModInitializer {
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, level, hand) -> {
             var stack = player.getItemInHand(hand);
             boolean dye = stack.getItem() instanceof net.minecraft.world.item.DyeItem, cut = stack.getItem() instanceof fr.lapapeterie.parc.coaster.RailItem && player.isShiftKeyDown();
-            if (!level.isClientSide || (!dye && !cut) || fr.lapapeterie.parc.coaster.RailPick.pickFor(player) == null)
+            boolean wagon = stack.getItem() instanceof fr.lapapeterie.parc.coaster.WagonItem;
+            if (!level.isClientSide || (!dye && !cut && !wagon) || fr.lapapeterie.parc.coaster.RailPick.pickFor(player) == null)
                 return net.minecraft.world.InteractionResultHolder.pass(stack);
             var buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
-            buf.writeByte(dye ? 0 : 1);
+            buf.writeByte(dye ? 0 : wagon ? 2 : 1);
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(fr.lapapeterie.parc.coaster.RailInteract.PACKET, buf);
             player.swing(hand);
             return net.minecraft.world.InteractionResultHolder.success(stack);
@@ -57,10 +58,10 @@ public class ParcClient implements ClientModInitializer {
         InclineToolItem.openScreen = pos -> Minecraft.getInstance().setScreen(new InclineScreen(pos));
         ControlPanelBlock.openScreen = pos -> Minecraft.getInstance().setScreen(new PanelScreen(pos));
         fr.lapapeterie.parc.coaster.AtelierBlock.openScreen = pos -> Minecraft.getInstance().setScreen(new AtelierScreen(pos));
-        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack, tint) -> {
-            var t = stack.getTag();
-            return t == null || tint > 1 ? -1 : t.getInt(tint == 0 ? "C0" : "C1") & 0xFFFFFF;
-        }, Parc.WAGON_PIECE);
+        MeshModels.register();
+        for (var item : new net.minecraft.world.level.ItemLike[] { Parc.WAGON, Parc.WAGON_TETE, Parc.WAGON_PERSO, Parc.WAGON_PERSO_TETE })
+            net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(item, WagonRender::item);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_SETUP.register(ctx -> TrackRenderer.frustum = ctx.frustum());
         ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof CoasterTrain train) for (TrainSound.Kind k : TrainSound.Kind.values())
                     Minecraft.getInstance().getSoundManager().queueTickingSound(new TrainSound(train, k));

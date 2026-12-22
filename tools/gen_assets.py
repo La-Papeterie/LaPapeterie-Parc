@@ -1,123 +1,143 @@
-# Génère blockstates, modèles, textures, loot tables, tags et langues du mod Parc.
-# Lancer depuis la racine du repo : python tools/gen_assets.py
-import json, os, random
-from PIL import Image
+# Génère blockstates, modèles d'objets, textures planes, sons, loot tables, tags et langues du mod Parc : python tools/gen_assets.py
+# Les modèles 3D, leurs textures et les icônes viennent de Blender : bash tools/blender/tout.sh (à lancer avant si un modèle change).
+import json, os
+import numpy as np
+from PIL import Image, ImageFilter
 
 M = 'lapapeterie_parc'
 R = 'src/main/resources'
-A = f'{R}/assets/{M}'
-D = f'{R}/data'
+A, D = f'{R}/assets/{M}', f'{R}/data'
+rng = np.random.default_rng(7)
 
 def w(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf8') as f: json.dump(obj, f, indent=2, ensure_ascii=False)
 
-def tex(name, fn, size=(16, 16)):
-    img = Image.new('RGBA', size, (0, 0, 0, 0))
-    px = img.load()
-    for y in range(size[1]):
-        for x in range(size[0]):
-            c = fn(x, y)
-            if c: px[x, y] = c + (255,) if len(c) == 3 else c
-    p = f'{A}/textures/{name}.png'
+def png(name, a):
+    p = f'{A}/textures/block/{name}.png'
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    img.save(p)
+    Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(p)
 
-rnd = random.Random(42)
-def jit(c, a=12): return tuple(max(0, min(255, v + rnd.randint(-a, a))) for v in c)
+def bruit(n, k, m=None):
+    """Bruit lisse qui se répète (n x m pixels), k = fréquence de base, entre -1 et 1."""
+    m = m or n
+    y, x = np.mgrid[0:n, 0:m]
+    out = np.zeros((n, m))
+    for o in range(5):
+        for _ in range(5):
+            a, b = rng.integers(-k * 2 ** o, k * 2 ** o + 1, 2)
+            out += np.cos(2 * np.pi * (a * x / m + b * y / n) + rng.uniform(0, 6.28)) / 1.7 ** o
+    return out / np.abs(out).max()
 
-RED, WHITE, YEL, BLUE, GREEN, PINK = (200, 40, 40), (235, 235, 230), (240, 200, 50), (50, 90, 200), (60, 160, 70), (240, 150, 200)
-WOOD, DARK, STEEL = (150, 105, 60), (60, 45, 35), (150, 155, 165)
+def gris(v): return np.stack([v, v, v], -1)
 
-# --- textures blocs
-tex('block/rayures', lambda x, y: jit(RED if (x // 4) % 2 == 0 else WHITE, 6))
-tex('block/rayures_rose', lambda x, y: jit(PINK if (x // 4) % 2 == 0 else WHITE, 6))
-tex('block/bois', lambda x, y: jit(DARK if y % 4 == 3 else WOOD, 8))
-tex('block/toit', lambda x, y: jit(YEL if ((x + y) // 4) % 2 == 0 else RED, 6))
-tex('block/popcorn', lambda x, y: jit(WHITE if rnd.random() < .7 else YEL, 10) if y > 5 else (200, 230, 240, 110))
-tex('block/panneau', lambda x, y: (DARK if x in (0, 15) or y in (0, 15) else
-                                   RED if 4 <= y <= 5 or 10 <= y <= 11 else jit(YEL, 6)))
-tex('block/metal', lambda x, y: jit(STEEL, 10))
-tex('block/lampion', lambda x, y: (RED if x < 6 and y < 9 else (255, 220, 120) if x < 6 else (DARK if y < 2 else None)))
-for c, col in (('rouge', RED), ('jaune', YEL), ('bleu', BLUE)):
-    def bal(x, y, col=col):
-        if (x - 7.5) ** 2 / 25 + (y - 5) ** 2 / 25 <= 1: return WHITE if (x - 5) ** 2 + (y - 3) ** 2 < 2 else col
-        if x == 8 and y > 9: return (220, 220, 220)
-    tex(f'block/ballon_{c}', bal)
-for c, col in (('rouge', RED), ('jaune', YEL), ('bleue', BLUE), ('verte', GREEN)):
-    tex(f'block/dalle_{c}', lambda x, y, col=col: jit(tuple(v * 3 // 4 for v in col), 4) if x in (0, 15) or y in (0, 15) else jit(col, 8))
-tex('item/lampion', lambda x, y: RED if 4 <= x <= 11 and 3 <= y <= 13 else DARK if 6 <= x <= 9 and y < 3 else None)
+# --- textures planes
+png('blanc', np.full((16, 16, 3), 255))
+# acier peint, teinté en jeu : presque blanc, petits défauts, traces dans la longueur
+v = 236 + 9 * bruit(64, 2) + 5 * rng.normal(size=(64, 64)) * 0.5 + 5 * np.repeat(rng.normal(size=(1, 64)), 64, 0)
+png('rail_acier', gris(v))
+# béton : nuages, grain, pores
+v = 170 + 17 * bruit(128, 2) + 9 * bruit(128, 7) + rng.normal(size=(128, 128)) * 5
+for _ in range(90):
+    y, x = rng.integers(1, 127, 2); v[y, x] -= 38; v[y, x + 1] -= 16
+png('beton', np.stack([v, v * 0.985, v * 0.95], -1))
+# chaîne à rouleaux vue de dessus : plaques de chaque côté, axes et rouleaux ; 4 maillons sur la hauteur, fond transparent
+H, W_ = 128, 32
+c = np.zeros((H, W_, 4))
+for y in range(H):
+    p = (y % 32) / 32; k = y // 32
+    for x in range(W_):
+        u = abs(x - 15.5) / 16
+        ext = 0.80 if k % 2 else 0.62
+        col = None
+        if abs(u - ext) < 0.10: col = 150 - 60 * abs(p - 0.5) + 40 * (1 - abs(u - ext) / 0.10)
+        if abs(p - 0.5) < 0.27 and u < 0.56: col = 205 * (1 - (abs(p - 0.5) / 0.27) ** 2 * 0.75)
+        if abs(p - 0.5) < 0.09 and 0.56 <= u < 0.97: col = 190 - 900 * abs(p - 0.5)
+        if col is not None: c[y, x] = (col, col * 1.0, col * 1.03, 255)
+c[..., :3] += rng.normal(size=(H, W_, 1)) * 5 * (c[..., 3:] > 0)
+png('chaine', c)
+# dalles : quatre carreaux de grès émaillé, joints creux, teinte un peu différente par carreau
+for nom, col in (('rouge', (158, 52, 44)), ('jaune', (206, 160, 62)), ('bleue', (52, 88, 142)), ('verte', (62, 116, 76))):
+    n = 128
+    y, x = np.mgrid[0:n, 0:n]
+    dx, dy = np.minimum(x % 64, 63 - x % 64), np.minimum(y % 64, 63 - y % 64)
+    e = np.minimum(dx, dy)
+    ton = np.array([[1.0, 0.93], [0.95, 1.05]])[(y // 64), (x // 64)]
+    lum = ton * (1 + 0.07 * bruit(n, 3) + 0.05 * bruit(n, 11) + 0.02 * rng.normal(size=(n, n)))
+    lum = lum * np.where(e < 6, 0.90 + 0.10 * (e - 2) / 4, 1) + np.where((e < 5) & ((x % 64 == dx) & (dx <= dy) | (y % 64 == dy) & (dy <= dx)), 0.10, 0)   # arête éclairée en haut à gauche
+    a = lum[..., None] * np.array(col)
+    joint = (104 + 10 * bruit(n, 9) + 5 * rng.normal(size=(n, n)))[..., None] * np.array([1, 0.97, 0.92])
+    png(f'dalle_{nom}', np.where((e < 2)[..., None], joint, a))
 
-
-SUPPORTS = ['support_coaster', 'attache_rail']  # modèles et textures : tools/gen_coaster.py (depuis tools/blockbench)
-
-# --- modèles et blockstates
-def model(name, parent, **tx): w(f'{A}/models/block/{name}.json', {'parent': parent, 'textures': tx})
-def item(name, parent=None, layer=None):
-    w(f'{A}/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': layer}} if layer else {'parent': parent or f'{M}:block/{name}'})
-def bs(name, obj): w(f'{A}/blockstates/{name}.json', obj)
+# --- modèles et états de blocs
 def b(n): return f'{M}:block/{n}'
+def m(n, **k): return {'model': f'{M}:mesh/{n}', **k}
+def bs(name, obj): w(f'{A}/blockstates/{name}.json', obj)
+def plat(name): w(f'{A}/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{M}:item/{name}'}})
+CAPS = (('north', 0), ('east', 90), ('south', 180), ('west', 270))
+def tourne(y): return {'y': y} if y else {}
 
-
-# barrière de file d'attente (clôture)
-f = 'barriere_file'
-model(f + '_post', 'minecraft:block/fence_post', texture=b('metal'))
-model(f + '_side', 'minecraft:block/fence_side', texture=b('metal'))
-model(f + '_inventory', 'minecraft:block/fence_inventory', texture=b('metal'))
-bs(f, {'multipart': [{'apply': {'model': b(f + '_post')}}] + [
-    {'when': {d: 'true'}, 'apply': {'model': b(f + '_side'), 'uvlock': True, **({'y': y} if y else {})}}
-    for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))]})
-item(f, b(f + '_inventory'))
-
-# déco orientée : boîtes [x1,y1,z1,x2,y2,z2,texture]
-def deco(name, boxes):
-    tx = {t: b(t) for *_, t in boxes}
-    tx['particle'] = b(boxes[0][-1])
-    w(f'{A}/models/block/{name}.json', {'parent': 'minecraft:block/block', 'textures': tx, 'elements': [
-        {'from': bx[:3], 'to': bx[3:6], 'faces': {fc: {'texture': '#' + bx[6]} for fc in ('north', 'south', 'east', 'west', 'up', 'down')}}
-        for bx in boxes]})
-    bs(name, {'variants': {f'facing={d}': {'model': b(name), **({'y': y} if y else {})}
-                           for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
-    item(name)
-deco('guichet', [[0, 0, 0, 16, 9, 16, 'rayures'], [0, 9, 0, 2, 15, 2, 'bois'], [14, 9, 0, 16, 15, 2, 'bois'],
-                 [0, 9, 14, 16, 15, 16, 'bois'], [0, 15, 0, 16, 16, 16, 'toit']])
-deco('stand_popcorn', [[2, 0, 2, 14, 9, 14, 'rayures'], [3, 9, 3, 13, 15, 13, 'popcorn'], [2, 15, 2, 14, 16, 14, 'toit']])
-deco('stand_barbe_a_papa', [[1, 0, 1, 15, 10, 15, 'rayures_rose'], [4, 10, 4, 12, 13, 12, 'rayures_rose'], [7, 13, 7, 9, 16, 9, 'bois']])
-deco('panneau_parc', [[7, 0, 7, 9, 9, 9, 'bois'], [1, 9, 7, 15, 16, 9, 'panneau']])
-
-# lampion (lanterne)
-model('lampion', 'minecraft:block/template_lantern', lantern=b('lampion'))
-model('lampion_suspendu', 'minecraft:block/template_hanging_lantern', lantern=b('lampion'))
-bs('lampion', {'variants': {'hanging=false': {'model': b('lampion')}, 'hanging=true': {'model': b('lampion_suspendu')}}})
-item('lampion', layer=f'{M}:item/lampion')
-
-for c in ('rouge', 'jaune', 'bleu'):
-    n = f'ballon_{c}'
-    model(n, 'minecraft:block/cross', cross=b(n))
-    bs(n, {'variants': {'': {'model': b(n)}}})
-    item(n, layer=b(n))
+for n in ('support_beton', 'attache_rail', 'ballon_rouge', 'ballon_jaune', 'ballon_bleu'): bs(n, {'variants': {'': m(n)}}); plat(n)
+for n in ('pupitre', 'atelier_wagons', 'guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc'):
+    bs(n, {'variants': {f'facing={d}': m(n, **tourne(y)) for d, y in CAPS}}); plat(n)
+# pilier : le tube, et une bride à chaque bout qui ne continue pas
+AXES = (('y', {}), ('x', {'x': 90, 'y': 90}), ('z', {'x': 90}))
+bs('poteau_coaster', {'multipart': [q for a, r in AXES for q in ({'when': {'axis': a}, 'apply': m('poteau', **r)}, {'when': {'axis': a, 'bas': 'true'}, 'apply': m('poteau_bas', **r)}, {'when': {'axis': a, 'haut': 'true'}, 'apply': m('poteau_haut', **r)})]})
+bs('support_coaster', {'multipart': [{'apply': m('support_coaster')}, {'when': {'bas': 'true'}, 'apply': m('poteau_bas')}]})
+plat('poteau_coaster'); plat('support_coaster')
+bs('moteur_chaine', {'variants': {f'facing={d},high={h}': m('moteur_chaine_haut' if h == 'true' else 'moteur_chaine', **r)
+                                  for d, r in [(d, tourne(y)) for d, y in CAPS] + [('up', {'x': 270}), ('down', {'x': 90})] for h in ('false', 'true')}})
+plat('moteur_chaine')
+bs('barriere_file', {'multipart': [{'apply': m('barriere_poteau')}] + [{'when': {d: 'true'}, 'apply': m('barriere_cote', **tourne(y))} for d, y in CAPS]})
+plat('barriere_file')
+bs('lampion', {'variants': {'hanging=false': m('lampion'), 'hanging=true': m('lampion_suspendu')}}); plat('lampion')
+# canal : cuvette, plus une surface d'eau quand il est rempli (à 45° dans la pente)
+eau = lambda f, t, **k: {'textures': {'w': 'minecraft:block/water_flow', 'particle': b('beton')}, 'elements': [{'from': f, 'to': t, 'shade': False, **k,
+       'faces': {'up': {'uv': [0, 16, 16, 0], 'texture': '#w', 'tintindex': 0}, 'down': {'uv': [0, 0, 16, 16], 'texture': '#w', 'tintindex': 0}}}]}
+w(f'{A}/models/block/canal_surface.json', eau([2.3, 9.8, 0], [13.7, 9.8, 16]))
+L45 = 8 * 2 ** 0.5
+w(f'{A}/models/block/canal_surface_pente.json', eau([2.3, 17.8, 8 - L45], [13.7, 17.8, 8 + L45], rotation={'angle': -45, 'axis': 'x', 'origin': [8, 17.8, 8]}))
+for n, s in (('canal_eau', 'canal_surface'), ('canal_eau_pente', 'canal_surface_pente')):
+    bs(n, {'multipart': [q for d, y in CAPS for q in ({'when': {'facing': d}, 'apply': m(n, **tourne(y))}, {'when': {'facing': d, 'water': 'true'}, 'apply': {'model': b(s), **tourne(y)}})]}); plat(n)
 for c in ('rouge', 'jaune', 'bleue', 'verte'):
     n = f'dalle_{c}'
-    model(n, 'minecraft:block/cube_all', all=b(n))
-    bs(n, {'variants': {'': {'model': b(n)}}})
-    item(n)
+    w(f'{A}/models/block/{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': b(n)}})
+    bs(n, {'variants': {'': [{'model': b(n), 'y': y} if y else {'model': b(n)} for y in (0, 90, 180, 270)]}})
+    w(f'{A}/models/item/{n}.json', {'parent': b(n)})
+for n in ('rail_parcours', 'rail_station', 'rail_depot', 'rail_frein', 'rail_eau', 'rail_glisse', 'rail_station_eau', 'rail_depot_eau', 'outil_inclinaison', 'chaine_montee'): plat(n)
+# wagons : le vrai modèle, dessiné par WagonRender.item
+vue = lambda r, t, s: {'rotation': r, 'translation': t, 'scale': [s] * 3}
+for n in ('wagon', 'wagon_tete', 'wagon_perso', 'wagon_perso_tete'):
+    w(f'{A}/models/item/{n}.json', {'parent': 'builtin/entity', 'gui_light': 'side', 'textures': {'particle': b('rail_acier')}, 'display': {
+        'gui': vue([25, 45, 0], [0, -4, 0], 0.40), 'ground': vue([0, 0, 0], [0, 0, 0], 0.3), 'fixed': vue([0, 90, 0], [0, -4, 0], 0.45),
+        'thirdperson_righthand': vue([60, 45, 0], [0, 0, 1], 0.28), 'thirdperson_lefthand': vue([60, 45, 0], [0, 0, 1], 0.28),
+        'firstperson_righthand': vue([0, 40, 0], [0, 0, 0], 0.26), 'firstperson_lefthand': vue([0, 220, 0], [0, 0, 0], 0.26)}})
+
+# --- sons : enregistrements réels du jeu, réutilisés par référence (aucun fichier copié), à volume modéré
+def son(*f, vol=1.0, pitch=1.0, stream=False): return [{'name': n, 'volume': vol, 'pitch': pitch, **({'stream': True} if stream else {})} for n in f]
+SONS = {'train.roll': son('minecart/base', vol=0.55, pitch=0.8), 'train.wind': son('item/elytra/elytra_loop', vol=0.5),
+        'train.joint': son(*[f'block/copper/step{i}' for i in range(1, 7)], vol=0.35, pitch=0.6), 'train.chain': son(*[f'block/chain/step{i}' for i in range(1, 7)], vol=0.7, pitch=0.7),
+        'train.brake': son('random/fizz', vol=0.25, pitch=0.7), 'train.bars': son(*[f'block/iron_trapdoor/close{i}' for i in range(1, 5)], vol=0.5, pitch=0.8),
+        'train.water': son('liquid/water', vol=0.6), 'train.splash': son('liquid/splash2', 'liquid/heavy_splash', vol=0.45)}
+w(f'{A}/sounds.json', {k: {'subtitle': f'subtitles.{M}.{k}', 'sounds': v} for k, v in SONS.items()})
 
 # --- données
-blocks = SUPPORTS + ['support_beton', 'canal_eau', 'canal_eau_pente', 'poteau_coaster', 'moteur_chaine', 'pupitre', 'atelier_wagons', f, 'guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc', 'lampion',
-          'ballon_rouge', 'ballon_jaune', 'ballon_bleu', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte']
+blocks = ['support_coaster', 'attache_rail', 'support_beton', 'canal_eau', 'canal_eau_pente', 'poteau_coaster', 'moteur_chaine', 'pupitre', 'atelier_wagons', 'barriere_file', 'guichet', 'stand_popcorn',
+          'stand_barbe_a_papa', 'panneau_parc', 'lampion', 'ballon_rouge', 'ballon_jaune', 'ballon_bleu', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte']
 for n in blocks:
     w(f'{D}/{M}/loot_tables/blocks/{n}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [
         {'type': 'minecraft:item', 'name': f'{M}:{n}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 def tag(path, vals): w(f'{D}/minecraft/tags/blocks/{path}.json', {'replace': False, 'values': [f'{M}:{v}' for v in vals]})
-tag('fences', [f])
-tag('mineable/pickaxe', SUPPORTS + ['support_beton', 'canal_eau', 'canal_eau_pente', 'poteau_coaster', 'moteur_chaine', 'pupitre', 'atelier_wagons', f, 'lampion', 'dalle_rouge', 'dalle_jaune', 'dalle_bleue', 'dalle_verte'])
-tag('mineable/axe', ['guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc'])
+BOIS = ['guichet', 'stand_popcorn', 'stand_barbe_a_papa', 'panneau_parc']
+tag('fences', ['barriere_file'])
+tag('mineable/pickaxe', [n for n in blocks if n not in BOIS and not n.startswith('ballon')])
+tag('mineable/axe', BOIS)
 
 names = {'support_coaster': ('Support de rail', 'Track Support'), 'attache_rail': ('Attache de rail (looping)', 'Track Clamp (loops)'),
          'poteau_coaster': ('Poteau de coaster', 'Coaster Pillar'), 'support_beton': ('Support en béton', 'Concrete Support'),
          'canal_eau': ("Canal d'eau", 'Water Channel'), 'canal_eau_pente': ("Canal d'eau en pente", 'Sloped Water Channel'),
          'moteur_chaine': ('Moteur de chaîne', 'Chain Motor'), 'pupitre': ('Pupitre de départ', 'Dispatch Panel'), 'atelier_wagons': ('Atelier de wagons', 'Car Workshop'),
-         f: ("Barrière de file d'attente", 'Queue Barrier'), 'guichet': ('Guichet', 'Ticket Booth'),
+         'barriere_file': ("Barrière de file d'attente", 'Queue Barrier'), 'guichet': ('Guichet', 'Ticket Booth'),
          'stand_popcorn': ('Stand de pop-corn', 'Popcorn Stand'), 'stand_barbe_a_papa': ('Stand de barbe à papa', 'Cotton Candy Stand'),
          'panneau_parc': ('Panneau du parc', 'Park Sign'), 'lampion': ('Lampion', 'Paper Lantern'),
          'ballon_rouge': ('Ballon rouge', 'Red Balloon'), 'ballon_jaune': ('Ballon jaune', 'Yellow Balloon'), 'ballon_bleu': ('Ballon bleu', 'Blue Balloon'),
@@ -127,8 +147,8 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
     L = {f'block.{M}.{k}': v[i] for k, v in names.items()}
     L.update({f'item.{M}.wagon_tete': ('Wagon de tête', 'Front Car')[i],
               f'item.{M}.wagon': ('Wagon', 'Car')[i],
-              f'item.{M}.wagon.aide': ("Clic droit sur un rail de dépôt. Les wagons s'accrochent à l'arrière du train. Frapper un wagon retire le dernier",
-                                       'Right-click a depot track. Cars are added at the back of the train. Hitting the train removes the last car')[i],
+              f'item.{M}.wagon.aide': ("Clic droit sur un rail de dépôt, sur son support ou sur un train à l'arrêt. Les wagons s'accrochent à l'arrière du train. Frapper un wagon retire le dernier",
+                                       'Right-click a depot track, its support or a stopped train. Cars are added at the back of the train. Hitting the train removes the last car')[i],
               f'item.{M}.wagon.depot': ('Pose les wagons sur un rail de dépôt', 'Place cars on a depot track')[i],
               f'item.{M}.wagon.plein': ('Le train est complet (8 wagons)', 'The train is full (8 cars)')[i],
               f'entity.{M}.train_coaster': ('Train de montagnes russes', 'Roller Coaster Train')[i],
@@ -145,13 +165,15 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
               f'item.{M}.chaine_montee.posee': ('Chaîne posée sur ce rail', 'Chain added to this track')[i],
               f'item.{M}.chaine_montee.retiree': ('Chaîne retirée', 'Chain removed')[i],
               f'subtitles.{M}.train.roll': ('Le train roule', 'Train rolling')[i],
-              f'subtitles.{M}.train.clack': ('Joints de rail', 'Rail joints')[i],
+              f'subtitles.{M}.train.joint': ('Joints de rail', 'Rail joints')[i],
+              f'subtitles.{M}.train.wind': ('Vent', 'Wind')[i],
+              f'subtitles.{M}.train.water': ('Eau qui file', 'Rushing water')[i],
+              f'subtitles.{M}.train.splash': ('Éclaboussure', 'Splash')[i],
               f'subtitles.{M}.train.chain': ('Chaîne de montée', 'Lift chain')[i],
               f'subtitles.{M}.train.brake': ('Freinage', 'Braking')[i],
               f'subtitles.{M}.train.bars': ('Barres de sécurité', 'Safety bars')[i],
               f'item.{M}.wagon_perso_tete': ('Wagon de tête personnalisé', 'Custom Front Car')[i],
               f'item.{M}.wagon_perso': ('Wagon personnalisé', 'Custom Car')[i],
-              f'item.{M}.wagon_piece': ('Pièce de wagon', 'Car Part')[i],
               f'atelier.{M}.titre': ('Atelier de wagons', 'Car Workshop')[i],
               f'atelier.{M}.coque': ('Coque', 'Body')[i],
               f'atelier.{M}.sieges': ('Sièges', 'Seats')[i],
@@ -173,7 +195,6 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
               f'atelier.{M}.motif.0': ('Aucun', 'None')[i], f'atelier.{M}.motif.1': ('Rayures', 'Stripes')[i], f'atelier.{M}.motif.2': ('Écailles', 'Scales')[i],
               f'atelier.{M}.motif.3': ('Flammes', 'Flames')[i], f'atelier.{M}.motif.4': ('Damier', 'Checker')[i],
               f'hud.{M}.distance': ('Distance : %s / %s blocs', 'Distance: %s / %s blocks')[i],
-              f'item.{M}.wagon_barre': ('Barre de sécurité', 'Safety bar')[i],
               f'block.{M}.pupitre.bouton_depart': ('Départ', 'Dispatch')[i],
               f'block.{M}.pupitre.bouton_mode': ('Mode automatique / manuel', 'Automatic / manual mode')[i],
               f'block.{M}.pupitre.bouton_rappel': ('Rappeler au dépôt', 'Recall to depot')[i],
@@ -211,6 +232,3 @@ for i, lang in enumerate(('fr_fr', 'en_us')):
         L[f'outil.{M}.{k}'] = v[i]
     L[f'itemGroup.{M}'] = ("La Papeterie - Parc d'attraction", 'La Papeterie - Theme Park')[i]
     w(f'{A}/lang/{lang}.json', L)
-
-exec(open('tools/gen_coaster.py', encoding='utf8').read())
-exec(open('tools/gen_sounds.py', encoding='utf8').read())

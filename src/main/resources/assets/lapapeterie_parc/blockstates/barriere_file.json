@@ -2,7 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "lapapeterie_parc:block/barriere_file_post"
+        "model": "lapapeterie_parc:mesh/barriere_poteau"
       }
     },
     {
@@ -10,8 +10,7 @@
         "north": "true"
       },
       "apply": {
-        "model": "lapapeterie_parc:block/barriere_file_side",
-        "uvlock": true
+        "model": "lapapeterie_parc:mesh/barriere_cote"
       }
     },
     {
@@ -19,8 +18,7 @@
         "east": "true"
       },
       "apply": {
-        "model": "lapapeterie_parc:block/barriere_file_side",
-        "uvlock": true,
+        "model": "lapapeterie_parc:mesh/barriere_cote",
         "y": 90
       }
     },
@@ -29,8 +27,7 @@
         "south": "true"
       },
       "apply": {
-        "model": "lapapeterie_parc:block/barriere_file_side",
-        "uvlock": true,
+        "model": "lapapeterie_parc:mesh/barriere_cote",
         "y": 180
       }
     },
@@ -39,8 +36,7 @@
         "west": "true"
       },
       "apply": {
-        "model": "lapapeterie_parc:block/barriere_file_side",
-        "uvlock": true,
+        "model": "lapapeterie_parc:mesh/barriere_cote",
         "y": 270
       }
     }

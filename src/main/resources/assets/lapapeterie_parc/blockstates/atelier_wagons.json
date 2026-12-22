@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "lapapeterie_parc:block/atelier_wagons"
+      "model": "lapapeterie_parc:mesh/atelier_wagons"
     },
     "facing=east": {
-      "model": "lapapeterie_parc:block/atelier_wagons",
+      "model": "lapapeterie_parc:mesh/atelier_wagons",
       "y": 90
     },
     "facing=south": {
-      "model": "lapapeterie_parc:block/atelier_wagons",
+      "model": "lapapeterie_parc:mesh/atelier_wagons",
       "y": 180
     },
     "facing=west": {
-      "model": "lapapeterie_parc:block/atelier_wagons",
+      "model": "lapapeterie_parc:mesh/atelier_wagons",
       "y": 270
     }
   }

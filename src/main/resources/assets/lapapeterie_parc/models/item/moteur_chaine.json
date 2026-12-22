@@ -1,3 +1,6 @@
 {
-  "parent": "lapapeterie_parc:block/moteur_chaine"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lapapeterie_parc:item/moteur_chaine"
+  }
 }

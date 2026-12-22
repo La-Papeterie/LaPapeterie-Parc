@@ -53,13 +53,10 @@ public class Parc implements ModInitializer {
     public static final Item CHAINE = item("chaine_montee", new ChainItem(new Item.Properties()));
     public static final Item WAGON_TETE = item("wagon_tete", new WagonItem(true, new Item.Properties().stacksTo(16)));
     public static final Item WAGON = item("wagon", new WagonItem(false, new Item.Properties().stacksTo(16)));
-    /** Barre de sécurité d'une place : modèle seul, dessiné et animé par le rendu du train. */
-    public static final Item CHAINE_ROUE = Registry.register(BuiltInRegistries.ITEM, id("chaine_roue"), new Item(new Item.Properties()));
-    public static final Item WAGON_PIECE = Registry.register(BuiltInRegistries.ITEM, id("wagon_piece"), new Item(new Item.Properties()));
-    public static final Item WAGON_PERSO_TETE = Registry.register(BuiltInRegistries.ITEM, id("wagon_perso_tete"), new WagonItem(true, true, new Item.Properties().stacksTo(16)));
-    public static final Item WAGON_PERSO = Registry.register(BuiltInRegistries.ITEM, id("wagon_perso"), new WagonItem(false, true, new Item.Properties().stacksTo(16)));
-    public static final Item WAGON_BARRE = Registry.register(BuiltInRegistries.ITEM, id("wagon_barre"), new Item(new Item.Properties()));
-    public static final SoundEvent SND_ROLL = sound("train.roll"), SND_CLACK = sound("train.clack"), SND_CHAIN = sound("train.chain"), SND_BRAKE = sound("train.brake"), SND_BARS = sound("train.bars");
+    public static final Item WAGON_PERSO_TETE = Registry.register(BuiltInRegistries.ITEM, id("wagon_perso_tete"), new WagonItem(true, new Item.Properties().stacksTo(16)));
+    public static final Item WAGON_PERSO = Registry.register(BuiltInRegistries.ITEM, id("wagon_perso"), new WagonItem(false, new Item.Properties().stacksTo(16)));
+    public static final SoundEvent SND_ROLL = sound("train.roll"), SND_WIND = sound("train.wind"), SND_WATER = sound("train.water"), SND_JOINT = sound("train.joint"),
+            SND_CHAIN = sound("train.chain"), SND_BRAKE = sound("train.brake"), SND_BARS = sound("train.bars"), SND_SPLASH = sound("train.splash");
     public static final Block BARRIERE = block("barriere_file", new FenceBlock(Properties.copy(Blocks.IRON_BARS).noOcclusion()));
     public static final Block GUICHET = block("guichet", new DecoBlock(Properties.copy(Blocks.OAK_PLANKS).noOcclusion()));
     public static final Block STAND_POPCORN = block("stand_popcorn", new DecoBlock(Properties.copy(Blocks.OAK_PLANKS).noOcclusion()));

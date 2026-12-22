@@ -1,34 +1,78 @@
 {
-  "variants": {
-    "facing=north,water=false": {
-      "model": "lapapeterie_parc:block/canal_eau"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/canal_eau"
+      }
     },
-    "facing=north,water=true": {
-      "model": "lapapeterie_parc:block/canal_eau_plein"
+    {
+      "when": {
+        "facing": "north",
+        "water": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:block/canal_surface"
+      }
     },
-    "facing=east,water=false": {
-      "model": "lapapeterie_parc:block/canal_eau",
-      "y": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/canal_eau",
+        "y": 90
+      }
     },
-    "facing=east,water=true": {
-      "model": "lapapeterie_parc:block/canal_eau_plein",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "water": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:block/canal_surface",
+        "y": 90
+      }
     },
-    "facing=south,water=false": {
-      "model": "lapapeterie_parc:block/canal_eau",
-      "y": 180
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/canal_eau",
+        "y": 180
+      }
     },
-    "facing=south,water=true": {
-      "model": "lapapeterie_parc:block/canal_eau_plein",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "water": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:block/canal_surface",
+        "y": 180
+      }
     },
-    "facing=west,water=false": {
-      "model": "lapapeterie_parc:block/canal_eau",
-      "y": 270
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:mesh/canal_eau",
+        "y": 270
+      }
     },
-    "facing=west,water=true": {
-      "model": "lapapeterie_parc:block/canal_eau_plein",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "water": "true"
+      },
+      "apply": {
+        "model": "lapapeterie_parc:block/canal_surface",
+        "y": 270
+      }
     }
-  }
+  ]
 }

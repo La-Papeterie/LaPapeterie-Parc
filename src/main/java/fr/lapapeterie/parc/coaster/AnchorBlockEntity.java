@@ -44,6 +44,13 @@ public class AnchorBlockEntity extends BlockEntity {
         return null;
     }
 
+    /** Premier support du dépôt qui contient ce support : deux tronçons de dépôt à la suite font un seul dépôt. */
+    AnchorBlockEntity depotStart() {
+        AnchorBlockEntity a = this;
+        for (int i = 0; i < 64 && a.prev != null && level.getBlockEntity(a.prev) instanceof AnchorBlockEntity p && p != this && p.type.isDepot(); i++) a = p;
+        return a;
+    }
+
     /** Distance entre le centre des rails et la poutre qui les porte (un collier tient la poutre). */
     public static final double SPINE = 0.42;
 
@@ -85,6 +92,9 @@ public class AnchorBlockEntity extends BlockEntity {
         if (pos.equals(prevAlt)) prevAlt = null;
         sync();
     }
+
+    /** Géométrie déjà calculée du rail (client, voir TrackRenderer). */
+    public Object renderCache;
 
     /** Tous les supports chargés (pour viser un rail). */
     public static final java.util.Set<AnchorBlockEntity> ALL = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());

@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "lapapeterie_parc:block/panneau_parc"
+      "model": "lapapeterie_parc:mesh/panneau_parc"
     },
     "facing=east": {
-      "model": "lapapeterie_parc:block/panneau_parc",
+      "model": "lapapeterie_parc:mesh/panneau_parc",
       "y": 90
     },
     "facing=south": {
-      "model": "lapapeterie_parc:block/panneau_parc",
+      "model": "lapapeterie_parc:mesh/panneau_parc",
       "y": 180
     },
     "facing=west": {
-      "model": "lapapeterie_parc:block/panneau_parc",
+      "model": "lapapeterie_parc:mesh/panneau_parc",
       "y": 270
     }
   }

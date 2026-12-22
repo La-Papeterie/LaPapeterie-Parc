@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "lapapeterie_parc:block/stand_barbe_a_papa"
+      "model": "lapapeterie_parc:mesh/stand_barbe_a_papa"
     },
     "facing=east": {
-      "model": "lapapeterie_parc:block/stand_barbe_a_papa",
+      "model": "lapapeterie_parc:mesh/stand_barbe_a_papa",
       "y": 90
     },
     "facing=south": {
-      "model": "lapapeterie_parc:block/stand_barbe_a_papa",
+      "model": "lapapeterie_parc:mesh/stand_barbe_a_papa",
       "y": 180
     },
     "facing=west": {
-      "model": "lapapeterie_parc:block/stand_barbe_a_papa",
+      "model": "lapapeterie_parc:mesh/stand_barbe_a_papa",
       "y": 270
     }
   }

@@ -1,10 +1,10 @@
 {
   "variants": {
     "hanging=false": {
-      "model": "lapapeterie_parc:block/lampion"
+      "model": "lapapeterie_parc:mesh/lampion"
     },
     "hanging=true": {
-      "model": "lapapeterie_parc:block/lampion_suspendu"
+      "model": "lapapeterie_parc:mesh/lampion_suspendu"
     }
   }
 }
